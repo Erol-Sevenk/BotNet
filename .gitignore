@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Büyük Veri Dosyaları
+data/*
+!data/README.md
