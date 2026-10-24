@@ -29,3 +29,7 @@
 3. `src/manifest.py` ile `data/raw/MANIFEST.csv` güncelle; dosyaları Drive `02_Veri/HAM/reddit-arcticshift/`'e kopyala.
 4. Aylık yenileme: Ekim verisi 2026-11-02'den sonra; zamanlanmış görev o zaman ayrıca önerilir.
 5. Analiz (yanıt grafiği, URL'ler, OSINT eşleştirme) → OSINT füzyonu planında.
+
+## İlerleme (2026-10-25)
+- ✅ 1 Betik · ✅ 2 İndirme: 74 aylık dosya (pilotun 6 Eylül dosyası dahil), 113 MB; kayıt sayıları `time_series` ile birkaç kayıt farkla tutuyor (sonradan silinenler). Hata yok.
+- ✅ 3 MANIFEST (80 satır, `verify` OK) · Drive `HAM/reddit-arcticshift/`'e 68 yeni dosya kopyalandı (toplam 74).
