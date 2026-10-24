@@ -31,6 +31,8 @@
 - Kaynak sürümleri (`HAM/MANIFEST.csv`): `edge.csv` 2025-04-10, `tweet_0.json` 2025-01-27, `TwiBot-20-Format22.zip` 2024-09-21, `Twibot-20.zip` 2025-08-05.
 
 - ✅ Repo: yerel çalışma https://github.com/Erol-Sevenk/BotNet `main`'e taşındı (`edd0c01`; ekip doğrudan `main`'e commit'i onayladı).
+- ✅ 4 Biçim keşfi (TwiBot-22, Drive for Desktop üzerinden dosya başları): bulgular envanterde. Önemli: JSON'lar tek satırlık dizi, `edge.csv` sırası `source_id,relation,target_id`, iç referanslar öneksiz tamsayı. TwiBot-20-Format22 zip içinde → 5. adımda doğrulanacak.
+- ✅ Otomatik arşiv: Drive for Desktop kuruldu, `DRIVE_EXPORT_DIR` = `G:\.shortcut-targets-by-id\<klasör id>\…\HAM\osint-feeds` (kısayol `Drive'ım` altında dosya olarak görünüyor, gerçek yol bu); `export` denemesi başarılı.
 - ✅ Yerel ham veri setleri (`data/raw/*`) aynı klasör adlarıyla `02_Veri/HAM/` altına elle yüklendi; doğrulama: repodaki `data/raw/MANIFEST.csv`.
 
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)

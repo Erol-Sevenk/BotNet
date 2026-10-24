@@ -36,7 +36,14 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
   - `tweet_i.json`, `user.json`, `list.json`, `hashtag.json`: alanlar Twitter API'den dönenle birebir aynı.
   - `label.csv`: `id`, `label` ∈ {`human`, `bot`}. `split.csv`: `id`, `split` ∈ {`train`, `valid`, `test`}.
   - `edge.csv`: `source_id`, `target_id`, ilişki tipi. 14 tip: pinned, following, own, post, followers, membership, retweeted, like, followed, quoted, discuss, replied, mentioned, contain.
-  - Readme'de yazmayanlar ⚠️: JSON biçimi (tek dizi mi, JSON Lines mı), ID önekleri (`u`/`t`/`l`/`h` beklentisi), her ilişkinin kaynak/hedef varlık tipi → EDA'da veriden çıkarılacak. Readme `edge.csv` için var olmayan `node.json`'a atıf yapıyor (eski tek dosya düzeni).
+  - Biçim ✅ (dosya başlarından, 2026-10-24):
+    - **JSON dosyalarının hepsi tek satırlık tek bir dizi** (`[{...}, {...}]`, ilk 2 MB'ta satır sonu yok) → satır satır okunamaz, `ijson.items(f, "item")` ile akış.
+    - **`edge.csv` sütun sırası readme'den farklı:** `source_id,relation,target_id`.
+    - **ID önekleri:** kullanıcı `u…`, tweet `t…`, liste `l…`, hashtag `h0, h1, …` (sıra numarası). `label.csv`/`split.csv` `u…` kullanır.
+    - **Önek tutarsızlığı:** varlık kendi `id`'sinde önekli (`"id": "t1497…"`, `"id": "u1217…"`), ama içerideki referanslar **öneksiz tamsayı**: tweet `author_id`, `in_reply_to_user_id`, `entities.user_mentions[].id`, liste `owner_id`. Birleştirmede `"u" + str(author_id)` gerekir.
+    - Tweet alanları API v2 + v1.1 karışık: `author_id`, `conversation_id`, `public_metrics`, `referenced_tweets`, `lang`, `possibly_sensitive`, `source`; `entities` v1.1 biçiminde (`user_mentions`, `urls[].expanded_url`, `media`) → URL/OSINT için `expanded_url` hazır.
+    - Kullanıcı: `created_at`, `description`, `entities`, `location`, `name`, `username`, `pinned_tweet_id`, `profile_image_url`, `protected`, `public_metrics`, `verified`, `withheld`.
+  - Hâlâ açık ⚠️: her ilişkinin kaynak/hedef varlık tipi (tam `edge.csv` taraması → EDA). Readme `edge.csv` için var olmayan `node.json`'a atıf yapıyor (eski tek dosya düzeni).
 - **Ölçek** ✅ (NeurIPS ek materyali): 1.000.000 kullanıcı, 88.217.457 tweet, 170.185.937 ilişki, 14 ilişki tipi.
 - **Boyut** ✅ (Drive): toplam ≈ 105 GB. `tweet_0..8.json` ≈ 97 GB (her biri 9,3–11,7 GB), `edge.csv` 6,19 GB, `user.json` 746 MB, `hashtag.json` 255 MB, `label.csv` 20,6 MB, `split.csv` 19,5 MB, `list.json` 4,7 MB. Kaynakta `edge.csv` 10.04.2025, `tweet_0.json` 27.01.2025'te güncellenmiş → sürüm MANIFEST'te kayıtlı. Önce tweet'siz çekirdek (~7 GB); tweet'ler Colab diskine tek tek kopyalanıp işlenir.
 - **Lisans** ⚠️: CC BY-NC-ND 4.0 (ikincil kaynak; readme lisans belirtmiyor → GitHub LICENSE/makaleden doğrula). Ticari olmayan kullanım + atıf. **Ekip içi paylaşım: onay e-postasında izin verildi ✅.**
