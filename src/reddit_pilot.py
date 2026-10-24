@@ -1,10 +1,12 @@
-"""Reddit pilotu: Arctic Shift API'den seçili subreddit'lerin gönderi ve yorumlarını indirir.
+"""Arctic Shift API'den seçili subreddit'lerin gönderi ve yorumlarını indirir (pilot + asıl toplama).
 
-Çıktı: data/raw/reddit-arcticshift/<subreddit>_<kind>_<after>_<before>.jsonl.gz
+Çıktı: data/raw/reddit-arcticshift/<subreddit>_<kind>_<ay başı>_<sonraki ay başı>.jsonl.gz
+Aralık takvim aylarına bölünür; var olan aylık dosya atlanır (kesilen indirme kaldığı aydan sürer).
 Yalnız standart kütüphane.
 
 Kullanım:
-    python src/reddit_pilot.py [after] [before]     # varsayılan: 2026-09-01 2026-10-01
+    python src/reddit_pilot.py [after] [before] [subreddit ...]
+    # varsayılan: 2026-04-01 2026-10-01, SUBREDDITS (docs/plans/2026-10-24-reddit-asil-toplama.md)
 """
 import gzip
 import json
@@ -13,7 +15,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,7 +23,8 @@ OUT = ROOT / "data" / "raw" / "reddit-arcticshift"
 API = "https://arctic-shift.photon-reddit.com/api"
 UA = "veri-madenciligi-research/0.1 (academic; Afyon Kocatepe University)"
 
-SUBREDDITS = ["CryptoCurrency", "SatoshiStreetBets", "pennystocks"]
+# pilot (Eylül 2026): CryptoCurrency, SatoshiStreetBets, pennystocks
+SUBREDDITS = ["CryptoCurrency", "pennystocks", "Bitcoin", "CryptoMarkets", "stocks", "CryptoMoonShots"]
 FIELDS = {
     # API her alanı kabul etmiyor (ör. domain, is_self, permalink, removed_by_category geçersiz)
     "posts": "id,created_utc,author,author_fullname,subreddit,title,selftext,url,"
@@ -91,12 +94,25 @@ def download(sub: str, kind: str, after: str, before: str) -> None:
     print(f"{dst.name}: {total} kayıt", flush=True)
 
 
+def months(after: str, before: str) -> list:
+    """[after, before) aralığını takvim aylarına böler."""
+    start, end = datetime.strptime(after, "%Y-%m-%d"), datetime.strptime(before, "%Y-%m-%d")
+    out = []
+    while start < end:
+        nxt = (start.replace(day=1) + timedelta(days=32)).replace(day=1)
+        out.append((start.strftime("%Y-%m-%d"), min(nxt, end).strftime("%Y-%m-%d")))
+        start = nxt
+    return out
+
+
 def main() -> None:
-    after, before = (sys.argv[1:3] + ["2026-09-01", "2026-10-01"][len(sys.argv[1:3]):])
+    after, before = (sys.argv[1:3] + ["2026-04-01", "2026-10-01"][len(sys.argv[1:3]):])
+    subs = sys.argv[3:] or SUBREDDITS
     OUT.mkdir(parents=True, exist_ok=True)
-    for sub in SUBREDDITS:
-        for kind in ("posts", "comments"):
-            download(sub, kind, after, before)
+    for sub in subs:
+        for a, b in months(after, before):
+            for kind in ("posts", "comments"):
+                download(sub, kind, a, b)
 
 
 if __name__ == "__main__":

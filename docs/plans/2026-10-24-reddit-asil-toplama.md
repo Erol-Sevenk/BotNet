@@ -1,0 +1,31 @@
+# Plan — Reddit Asıl Toplama (2026-10-24)
+
+**Durum:** Onaylandı (2026-10-24) · **Kaynak:** [reddit-pilot-raporu.md](../reddit-pilot-raporu.md) §4 önerileri
+
+## Kararlar
+- **Subreddit'ler:** r/CryptoCurrency, r/pennystocks, r/Bitcoin, r/CryptoMarkets, r/stocks, r/CryptoMoonShots (Maddeler.docx önerisi). r/SatoshiStreetBets çıkarıldı (pilot: ölü). r/wallstreetbets: hacim testinden sonra karar (aşağıda).
+- **Dönem:** Nisan–Eylül 2026; sonrası aylık, ay bitiminden ≥36 saat sonra (Arctic Shift gecikmesi).
+- **Dosyalar:** ay başına bir dosya, `data/raw/reddit-arcticshift/<sub>_<kind>_<ay başı>_<sonraki ay başı>.jsonl.gz`. Pilotun Eylül dosyaları aynı adla olduğu için yeniden indirilmez; kesilen indirme kaldığı aydan sürer.
+- **Araç:** `src/reddit_pilot.py` genişletilir (ad korunur: `reddit_author_age.py` buradan `get` alıyor): aylara bölme, subreddit listesi argümanla.
+
+## Hacim testi (Arctic Shift `time_series`, Nisan–Eylül 2026)
+| Subreddit | Gönderi | Yorum |
+|---|---|---|
+| CryptoCurrency | 26.287 | 212.785 |
+| pennystocks | 5.991 | 96.745 |
+| Bitcoin | 17.040 | 321.813 |
+| CryptoMarkets | 7.764 | 50.526 |
+| stocks | 15.550 | 387.393 |
+| CryptoMoonShots | 2.342 | 6.111 |
+| **wallstreetbets** | **45.057** | **4.633.117** |
+
+- `time_series` Eylül sayıları pilotla tutuyor (pennystocks 537 / 9.884 ↔ 537 / 9.882). `search/aggregate` yorumlarda sunucu zaman aşımına düşüyor; kullanılmaz.
+- Silinmiş/ölü subreddit yok. CryptoMoonShots yorumu az ama gönderi (shill/link) odaklı → kalır.
+- **wallstreetbets:** diğer 6'nın toplamının ~4 katı yorum; pilot hızıyla (~40 kayıt/sn) ~30 saat, ~400 MB; kripto dışı, grafiği domine eder → **Faruk'un kararı bekleniyor**.
+
+## Adımlar
+1. `reddit_pilot.py`: aylara bölme + argümanla subreddit listesi; varsayılan liste ve dönem bu plan.
+2. 6 subreddit × 6 ay indirme (~1,15 M kayıt, tahmini 7–8 saat, ~100 MB), arka planda.
+3. `src/manifest.py` ile `data/raw/MANIFEST.csv` güncelle; dosyaları Drive `02_Veri/HAM/reddit-arcticshift/`'e kopyala.
+4. Aylık yenileme: Ekim verisi 2026-11-02'den sonra; zamanlanmış görev o zaman ayrıca önerilir.
+5. Analiz (yanıt grafiği, URL'ler, OSINT eşleştirme) → OSINT füzyonu planında.
