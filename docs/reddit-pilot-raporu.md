@@ -67,7 +67,7 @@ Asıl toplamadan önce: (1) Arctic Shift'ten veri çekmenin yapılabilirliği, (
 - 2 domain geçersiz biçim (HTTP 400), 1 domain VT'de kayıtsız (404).
 
 ## 4. Sonuç ve Öneriler (asıl toplama)
-1. **Subreddit listesi:** r/SatoshiStreetBets çıkarılsın. Hacim düşük olduğundan liste genişletilsin: r/CryptoCurrency, r/pennystocks + r/Bitcoin, r/CryptoMarkets, r/wallstreetbets, r/stocks (her biri önce 1 haftalık hacim testiyle).
+1. **Subreddit listesi:** r/SatoshiStreetBets çıkarılsın. Hacim düşük olduğundan liste genişletilsin: r/CryptoCurrency, r/pennystocks + r/Bitcoin, r/CryptoMarkets, r/wallstreetbets, r/stocks (her biri önce 1 haftalık hacim testiyle). → Uygulama: [plans/2026-10-24-reddit-asil-toplama.md](plans/2026-10-24-reddit-asil-toplama.md) (wallstreetbets çıkarıldı, CryptoMoonShots eklendi).
 2. **Dönem:** 6 ay (Nisan–Eylül 2026). Tahmini boyut sıkıştırılmış < 100 MB — disk ve süre sorun değil.
 3. **Zaman uyumu:** Zararlı URL arşivi bugün başladı. Ekim 2026 sonrası veriyi Arctic Shift'ten **aylık** (36 saatlik gecikmeden sonra) çekmek, arşivle eşleşmeyi anlamlı kılar ve erken uyarı metriğini mümkün kılar.
 4. **URL eşleştirme:** Tam URL (normalize edilmiş) + VirusTotal URL raporu; domain raporu yalnız ek özellik.

@@ -3,7 +3,7 @@
 **Durum:** Onaylandı (2026-10-24) · **Kaynak:** [reddit-pilot-raporu.md](../reddit-pilot-raporu.md) §4 önerileri
 
 ## Kararlar
-- **Subreddit'ler:** r/CryptoCurrency, r/pennystocks, r/Bitcoin, r/CryptoMarkets, r/stocks, r/CryptoMoonShots (Maddeler.docx önerisi). r/SatoshiStreetBets çıkarıldı (pilot: ölü). r/wallstreetbets: hacim testinden sonra karar (aşağıda).
+- **Subreddit'ler:** r/CryptoCurrency, r/pennystocks, r/Bitcoin, r/CryptoMarkets, r/stocks, r/CryptoMoonShots (Maddeler.docx önerisi). r/SatoshiStreetBets çıkarıldı (pilot: ölü). r/wallstreetbets çıkarıldı (hacim testi, aşağıda; Faruk 2026-10-24).
 - **Dönem:** Nisan–Eylül 2026; sonrası aylık, ay bitiminden ≥36 saat sonra (Arctic Shift gecikmesi).
 - **Dosyalar:** ay başına bir dosya, `data/raw/reddit-arcticshift/<sub>_<kind>_<ay başı>_<sonraki ay başı>.jsonl.gz`. Pilotun Eylül dosyaları aynı adla olduğu için yeniden indirilmez; kesilen indirme kaldığı aydan sürer.
 - **Araç:** `src/reddit_pilot.py` genişletilir (ad korunur: `reddit_author_age.py` buradan `get` alıyor): aylara bölme, subreddit listesi argümanla.
@@ -21,7 +21,7 @@
 
 - `time_series` Eylül sayıları pilotla tutuyor (pennystocks 537 / 9.884 ↔ 537 / 9.882). `search/aggregate` yorumlarda sunucu zaman aşımına düşüyor; kullanılmaz.
 - Silinmiş/ölü subreddit yok. CryptoMoonShots yorumu az ama gönderi (shill/link) odaklı → kalır.
-- **wallstreetbets:** diğer 6'nın toplamının ~4 katı yorum; pilot hızıyla (~40 kayıt/sn) ~30 saat, ~400 MB; kripto dışı, grafiği domine eder → **Faruk'un kararı bekleniyor**.
+- **wallstreetbets:** diğer 6'nın toplamının ~4 katı yorum; pilot hızıyla (~40 kayıt/sn) ~30 saat, ~400 MB; kripto dışı, grafiği domine eder → **çıkarıldı**; borsa tarafını pennystocks + stocks temsil eder.
 
 ## Adımlar
 1. `reddit_pilot.py`: aylara bölme + argümanla subreddit listesi; varsayılan liste ve dönem bu plan.
