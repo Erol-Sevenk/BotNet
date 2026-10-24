@@ -35,6 +35,10 @@
 - ✅ Otomatik arşiv: Drive for Desktop kuruldu, `DRIVE_EXPORT_DIR` = `G:\.shortcut-targets-by-id\<klasör id>\…\HAM\osint-feeds` (kısayol `Drive'ım` altında dosya olarak görünüyor, gerçek yol bu); `export` denemesi başarılı.
 - ✅ Yerel ham veri setleri (`data/raw/*`) aynı klasör adlarıyla `02_Veri/HAM/` altına elle yüklendi; doğrulama: repodaki `data/raw/MANIFEST.csv`.
 
+## Sıradaki (oturum 2026-10-24'te durduruldu)
+- **5. adım:** `src/twibot_to_parquet.py` — öneri Colab'da çalıştırmak (6,6 GB `edge.csv` yerele inmesin). Önce TwiBot-20-Format22 zip içeriği doğrulanır.
+- **Ön koşul (Faruk + ekip):** GitHub fine-grained token (yalnız `Erol-Sevenk/BotNet`, Contents: Read; sahip onayı gerekebilir) → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Kurulum adımları 5. adımın not defterinin başına yazılacak.
+
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
 - **Sorun:** `url_archive.sqlite` yalnız Faruk'un bilgisayarında, günde 2 kez yazılıyor; canlı SQLite dosyası senkron klasörüne konursa yazma anında bozuk kopya oluşabilir.
 - **Karar:** `collect_feeds.py` her çalıştırmanın sonunda `url_archive.sqlite` + `vt_domains.sqlite` için SQLite backup API ile anlık görüntü alır, `.tmp` adıyla kopyalayıp ad değiştirir → `DRIVE_EXPORT_DIR` (Drive for Desktop: `02_Veri/HAM/osint-feeds/`). Değişken boşsa davranış değişmez; toplayıcı ekipte tek bilgisayarda çalışır.
