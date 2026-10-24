@@ -1,0 +1,13 @@
+path,bytes,sha256,source,downloaded
+cresci-2017/cresci-2017.csv.zip,465601189,f80ad99dce3be884c88f1e544a7ff418b8220b444f2ecff26f7dc84317f11c3e,https://botometer.osome.iu.edu/bot-repository/datasets/cresci-2017/cresci-2017.csv.zip,2026-10-22
+openphish/feed_2026-10-22.txt,14600,7f1d3bd7ed0cdbcf240538578b4c73314b145cca9167a15fef48c23f1c21d693,https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt,2026-10-22
+phishtank/online-valid_2026-10-22.csv.bz2,1804106,cfcb14ebbfc166376dbbeef26036e22b4d315118465ca20fbadf8f00fc180b80,https://data.phishtank.com/data/online-valid.csv.bz2,2026-10-22
+reddit-arcticshift/CryptoCurrency_comments_2026-09-01_2026-10-01.jsonl.gz,2226832,c4e1957279b9fafc4bcd17283a9e8e9a0882e9c003c1c6606cd15454a32c4f2c,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/CryptoCurrency_posts_2026-09-01_2026-10-01.jsonl.gz,533953,e45c77a8ec1f196013c1556d7b2c3d704731227f18626b4f2b2204c2bf9fbb35,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/SatoshiStreetBets_comments_2026-09-01_2026-10-01.jsonl.gz,1042,35eaf2d0d4cccd993a102c614fb00b6a54a72de0e0d0b71984c0f545dd398db7,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/SatoshiStreetBets_posts_2026-09-01_2026-10-01.jsonl.gz,5902,7a43f12e7c5ab359344b7ac513e39be043bc4b8cef2d849824f0c02b13f24f12,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/pennystocks_comments_2026-09-01_2026-10-01.jsonl.gz,739613,f3425d189ef55a794adef4f2910daa780b0f26f14afe057152ec8b7860a313c0,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/pennystocks_posts_2026-09-01_2026-10-01.jsonl.gz,324858,0cf8e422a5e42f295227d87ad7142d9d9db2f0164dc6df1906aec29c0a209511,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+snap-reddit-hyperlinks/soc-redditHyperlinks-body.tsv,318931394,9bbf57511dc0da7369c2e896d865b68f170136def4f223f4c9e9e10818f4bfb5,https://snap.stanford.edu/data/soc-RedditHyperlinks.html,2026-10-22
+snap-reddit-hyperlinks/soc-redditHyperlinks-title.tsv,368581209,b6ea49dcbc83f948b177b341cace8c37fb8f12fc1b0e18bbfd1ba4630b699893,https://snap.stanford.edu/data/soc-RedditHyperlinks.html,2026-10-22
+urlhaus/recent_2026-10-22.csv,8375986,5d1a09a2b80003a68a4cd0707535997e5dc5c048a50af1a6dc6bff8659b78d77,https://urlhaus-api.abuse.ch/v2/files/exports/<AUTH-KEY>/recent.csv,2026-10-22

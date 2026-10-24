@@ -1,0 +1,6 @@
+pandas
+pyarrow
+networkx
+python-dotenv
+duckdb
+ijson

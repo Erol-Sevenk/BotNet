@@ -222,3 +222,21 @@ __marimo__/
 # Büyük Veri Dosyaları
 data/*
 !data/README.md
+
+# --- Proje ---
+# Veri — klasör iskeleti ve MANIFEST.csv dışında veri git'e girmez (Drive)
+!data/raw/
+!data/interim/
+!data/processed/
+data/raw/*
+data/interim/*
+data/processed/*
+!data/*/.gitkeep
+!data/raw/MANIFEST.csv
+
+# Literatür ve ikili belgeler Drive'da
+*.pdf
+*.docx
+
+# Yerel araç ayarları
+.claude/settings.local.json

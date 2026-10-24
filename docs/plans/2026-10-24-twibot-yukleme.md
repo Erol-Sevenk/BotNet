@@ -1,0 +1,34 @@
+# Plan — TwiBot-20/22 Ekip Erişimi, Yükleme ve EDA (2026-10-24)
+
+**Durum:** Onaylandı (2026-10-24)
+
+## Bağlam
+- `twibot_access` grubunda yalnız Faruk (gmail hesabı) üye; onay e-postası **ekip içi paylaşıma izin veriyor**.
+- Kaynak dosyaların sahibi `bunsenfeng` → doğrudan yeniden paylaşılamaz; Faruk'un Drive'ında kopya alınır.
+- Ekibin hepsinde Colab Pro var; işlem Colab'da yapılır. Colab yalnız not defterini çalıştıran hesabın Drive'ını bağlar.
+- TwiBot-22 ≈ 105 GB, bunun 97 GB'ı `tweet_0..8.json`. Önce tweet'siz çekirdek (~7 GB).
+
+## Kararlar
+- **Ekip klasörü:** Ortak proje klasörü `Botnet -Veri Madenciliği/02_Veri/HAM/` → `Twibot22/`, `Twibot20/` (salt-okunur kabul edilir). Kopyaların sahibi Faruk → kota Faruk'un 5 TB'ından düşer.
+- **Kopya:** Drive API `files.copy` ile sunucu tarafında, adlar korunarak; Colab'a/yerele inmez. Sabit sürüm sağlar (`edge.csv` 2025'te güncellenmiş).
+- **MANIFEST:** `HAM/MANIFEST.csv` — boyut, Drive md5, kaynak dosya id'si, kaynaktaki değiştirilme tarihi, kopya tarihi. 105 GB için ayrıca SHA-256 hesaplanmaz.
+- **Ekip üyeleri:** `Botnet -Veri Madenciliği` klasörünü kendi Drive'ım'a kısayol olarak ekler, Colab'ı kendi hesabıyla kullanır.
+- **Araçlar:** CSV için DuckDB (belleğe almadan Parquet'e yazar), büyük JSON için ijson (akış).
+- **Gizlilik/lisans:** Veri ekip dışına çıkmaz; not defteri çıktılarında ham tweet/kullanıcı satırı bırakılmaz.
+
+## Adımlar
+0. Ekip Drive'ında `02_Veri/HAM/Twibot20`, `Twibot22` klasörleri (Faruk, elle). ✅
+1. Envanter güncellemesi: readme bulguları, Drive kotası, ekip erişim düzeni.
+2. `requirements.txt`: `duckdb`, `ijson`.
+3. `notebooks/00_twibot_snapshot.ipynb`: kaynak → `HAM/` kopyası + MANIFEST (Faruk Colab'da çalıştırır).
+4. Biçim keşfi: JSON dizi mi / JSON Lines mı; ID önekleri (`u`, `t`, `l`, `h`?).
+5. `src/twibot_to_parquet.py`: label, split, user, edge → Parquet; edge ilişki tipine göre bölünür. TwiBot-20-Format22 ve TwiBot-22 için aynı betik.
+6. `notebooks/01_twibot_eda.ipynb`: sınıf dengesi, split, eksik değerler, derece dağılımı, ilişki × (kaynak, hedef öneki) tablosu, 20↔22 ID çakışması.
+7. (Sonra) tweet'ler ijson ile dosya dosya; temel model + BotRGCN.
+
+## İlerleme (2026-10-24)
+- ✅ 1 Envanter · ✅ 2 requirements · ✅ 3 Kopya: 20 dosya, 119,8 GB (ondalık; Drive'da ≈ 112 GiB), ATLANDI/FARKLI yok — ⦸ simgeli TwiBot-20 dosyaları da kopyalandı. Sunucu tarafı kopya 19 sn sürdü.
+- Kaynak sürümleri (`HAM/MANIFEST.csv`): `edge.csv` 2025-04-10, `tweet_0.json` 2025-01-27, `TwiBot-20-Format22.zip` 2024-09-21, `Twibot-20.zip` 2025-08-05.
+
+## Açık
+- Ortak kod: https://github.com/Erol-Sevenk/BotNet (özel, sahibi Erol-Sevenk; Faruk WRITE). Yerel çalışma henüz repoya taşınmadı.
