@@ -37,7 +37,7 @@
 
 ## Sıradaki (oturum 2026-10-24'te durduruldu)
 - **5. adım:** `src/twibot_to_parquet.py` — öneri Colab'da çalıştırmak (6,6 GB `edge.csv` yerele inmesin). Önce TwiBot-20-Format22 zip içeriği doğrulanır.
-- **Ön koşul (Faruk + ekip):** GitHub fine-grained token (yalnız `Erol-Sevenk/BotNet`, Contents: Read; sahip onayı gerekebilir) → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Kurulum adımları 5. adımın not defterinin başına yazılacak.
+- **Ön koşul (her ekip üyesi kendi hesabıyla):** GitHub **classic** token, yalnız `repo` kapsamı, süreli → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Fine-grained token başkasının kişisel reposunda collaborator erişimini desteklemiyor (GitHub belgeleri). Faruk ✅ (klon denemesi OK). Kurulum adımları 5. adımın not defterinin başına yazılacak.
 
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
 - **Sorun:** `url_archive.sqlite` yalnız Faruk'un bilgisayarında, günde 2 kez yazılıyor; canlı SQLite dosyası senkron klasörüne konursa yazma anında bozuk kopya oluşabilir.
