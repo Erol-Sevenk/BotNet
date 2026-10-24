@@ -1,15 +1,20 @@
 """Zararlı URL listelerini (URLhaus, OpenPhish, PhishTank) çekip arşive ekler.
 
 Her çalıştırmada listeler indirilir; her URL için ilk/son görülme zamanı
-data/interim/url_archive.sqlite dosyasında tutulur. Yalnız standart kütüphane.
+data/interim/url_archive.sqlite dosyasında tutulur. .env'de DRIVE_EXPORT_DIR
+varsa (Drive for Desktop klasörü) sonunda url_archive ve vt_domains
+veritabanlarının tutarlı kopyası oraya yazılır. Yalnız standart kütüphane.
 
 Kullanım:
-    python src/collect_feeds.py
+    python src/collect_feeds.py          # topla + Drive'a kopyala
+    python src/collect_feeds.py export   # yalnız Drive'a kopyala (deneme)
 """
 import bz2
 import csv
 import io
+import os
 import re
+import shutil
 import sqlite3
 import sys
 import urllib.request
@@ -19,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "data" / "interim" / "url_archive.sqlite"
 LOG = ROOT / "data" / "interim" / "collect_feeds.log"
+EXPORTS = [DB, ROOT / "data" / "interim" / "vt_domains.sqlite"]
 UA = "veri-madenciligi-research/0.1 (academic; Afyon Kocatepe University)"
 
 SCHEMA = """
@@ -85,6 +91,32 @@ def phishtank():
 SOURCES = {"urlhaus": urlhaus, "openphish": openphish, "phishtank": phishtank}
 
 
+def export() -> str:
+    """EXPORTS'taki veritabanlarının anlık görüntüsünü DRIVE_EXPORT_DIR'e kopyalar."""
+    dest = env("DRIVE_EXPORT_DIR").strip('"')
+    if not dest:
+        return ""
+    out = Path(dest)
+    out.mkdir(parents=True, exist_ok=True)
+    names = []
+    for src in EXPORTS:
+        if not src.exists():
+            continue
+        # canlı dosya doğrudan kopyalanmaz: backup API tutarlı kopya verir
+        snap = src.with_suffix(".snapshot")
+        a, b = sqlite3.connect(src), sqlite3.connect(snap)
+        a.backup(b)
+        a.close()
+        b.close()
+        # önce .tmp, sonra ad değişimi: Drive yarım dosyayı senkronlamasın
+        tmp = out / f"{src.name}.tmp"
+        shutil.copyfile(snap, tmp)
+        os.replace(tmp, out / src.name)
+        snap.unlink()
+        names.append(src.name)
+    return f"Drive'a kopyalandı: {', '.join(names)}"
+
+
 def main() -> int:
     DB.parent.mkdir(parents=True, exist_ok=True)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -113,6 +145,13 @@ def main() -> int:
         con.commit()
         lines.append(f"{now} {name}: {fetched} çekildi, {new} yeni" + (f", HATA {error}" if error else ""))
     con.close()
+    try:
+        msg = export()
+        if msg:
+            lines.append(f"{now} {msg}")
+    except Exception as e:
+        lines.append(f"{now} Drive kopyası HATA {type(e).__name__}: {e}")
+        failed += 1
     with LOG.open("a", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
@@ -120,4 +159,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["export"]:
+        print(export() or "DRIVE_EXPORT_DIR .env'de yok")
+        sys.exit(0)
     sys.exit(main())

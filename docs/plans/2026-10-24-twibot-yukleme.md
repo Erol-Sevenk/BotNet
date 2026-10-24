@@ -22,7 +22,7 @@
 2. `requirements.txt`: `duckdb`, `ijson`.
 3. `notebooks/00_twibot_snapshot.ipynb`: kaynak → `HAM/` kopyası + MANIFEST (Faruk Colab'da çalıştırır).
 4. Biçim keşfi: JSON dizi mi / JSON Lines mı; ID önekleri (`u`, `t`, `l`, `h`?).
-5. `src/twibot_to_parquet.py`: label, split, user, edge → Parquet; edge ilişki tipine göre bölünür. TwiBot-20-Format22 ve TwiBot-22 için aynı betik.
+5. `src/twibot_to_parquet.py`: label, split, user, edge → Parquet (`02_Veri/İŞLENMİŞ/`); edge ilişki tipine göre bölünür. TwiBot-20-Format22 ve TwiBot-22 için aynı betik.
 6. `notebooks/01_twibot_eda.ipynb`: sınıf dengesi, split, eksik değerler, derece dağılımı, ilişki × (kaynak, hedef öneki) tablosu, 20↔22 ID çakışması.
 7. (Sonra) tweet'ler ijson ile dosya dosya; temel model + BotRGCN.
 
@@ -30,5 +30,11 @@
 - ✅ 1 Envanter · ✅ 2 requirements · ✅ 3 Kopya: 20 dosya, 119,8 GB (ondalık; Drive'da ≈ 112 GiB), ATLANDI/FARKLI yok — ⦸ simgeli TwiBot-20 dosyaları da kopyalandı. Sunucu tarafı kopya 19 sn sürdü.
 - Kaynak sürümleri (`HAM/MANIFEST.csv`): `edge.csv` 2025-04-10, `tweet_0.json` 2025-01-27, `TwiBot-20-Format22.zip` 2024-09-21, `Twibot-20.zip` 2025-08-05.
 
-## Açık
-- Ortak kod: https://github.com/Erol-Sevenk/BotNet (özel, sahibi Erol-Sevenk; Faruk WRITE). Yerel çalışma henüz repoya taşınmadı.
+- ✅ Repo: yerel çalışma https://github.com/Erol-Sevenk/BotNet `main`'e taşındı (`edd0c01`; ekip doğrudan `main`'e commit'i onayladı).
+- ✅ Yerel ham veri setleri (`data/raw/*`) aynı klasör adlarıyla `02_Veri/HAM/` altına elle yüklendi; doğrulama: repodaki `data/raw/MANIFEST.csv`.
+
+## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
+- **Sorun:** `url_archive.sqlite` yalnız Faruk'un bilgisayarında, günde 2 kez yazılıyor; canlı SQLite dosyası senkron klasörüne konursa yazma anında bozuk kopya oluşabilir.
+- **Karar:** `collect_feeds.py` her çalıştırmanın sonunda `url_archive.sqlite` + `vt_domains.sqlite` için SQLite backup API ile anlık görüntü alır, `.tmp` adıyla kopyalayıp ad değiştirir → `DRIVE_EXPORT_DIR` (Drive for Desktop: `02_Veri/HAM/osint-feeds/`). Değişken boşsa davranış değişmez; toplayıcı ekipte tek bilgisayarda çalışır.
+- **Deneme:** `python src/collect_feeds.py export` yalnız kopyalar.
+- **Kurulum (Faruk):** Drive for Desktop (gmail hesabı) → ortak klasörü Drive'ım'a kısayol olarak ekle → yolu `.env`'e yaz → `export` ile dene.
