@@ -1,0 +1,14 @@
+# Ekip Kararları
+
+Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen karar silinmez, üstü çizilip yenisine bağlanır.
+
+## 2026-10-25 — Ekip toplantısı
+
+1. **Depolama:** Veri analizi ve işleme → Parquet + DuckDB. LLM entegrasyonu ve dashboard → PostgreSQL (vektör araması için pgvector önerildi).
+   Gerekçe: TwiBot-22 ≈ 105 GB JSON/CSV; Parquet sütun bazlı okuma ve sıkıştırma sağlıyor, DuckDB Colab RAM'ine sığmayan veriyi diskten sorgulayabiliyor. Dashboard/LLM tabloları küçük, çok kullanıcılı erişim gerekiyor.
+2. **Kapsam:** Ana omurga Reddit (Arctic Shift, 2026) + X (TwiBot-22/20, Cresci-17, etiketli). Platformlar arası Co-URL kenarı → Reddit + Bluesky.
+   Gerekçe: TwiBot 2022 verisi, Reddit 2026 → aynı dönemde ortak link olamaz. Canlı X verisi ayda ≈ 200 $+; Bluesky ücretsiz ve anahtarsız. 20 dk denemede 18 kripto domain'inin 10'u Reddit verimizde de var. **Danışman onayı bekleniyor.**
+3. **wallstreetbets kapsam dışı.**
+   Gerekçe: Nis–Eyl 2026'da 4,63 M yorum; diğer 6 subreddit'in toplamının (~1,07 M) 4 katından fazla. Kripto dolandırıcılık odağını sulandırır, işleme maliyetini ~5 katına çıkarır.
+4. **Reddit zayıf etiket yaklaşımı kabul edildi** (ayrıntı: `docs/veri-kaynaklari.md` → "Bot etiketleri"). Elle etiketleme (altın set) o hafta görevli olan üye tarafından yapılır.
+5. **Faruk'un toplama betikleri** şimdilik `src/` kökünde kalır; `src/collection/` taşıması ertelendi.

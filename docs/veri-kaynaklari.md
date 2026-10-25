@@ -105,7 +105,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Altın set:** ekipçe ~300 hesap elle etiketlenir (100 yüksek skor, 100 orta, 100 rastgele), yazılı kılavuz, hesap başına 2 kişi, Cohen's kappa; Reddit sonuçları precision@k ile raporlanır.
 - **Döngüsellik kuralı:** etiketi üreten sinyal modele özellik olarak verilmez (ör. etiket OSINT eşleşmesiyse model URL bilgisini görmez).
 - Askıya alınma/silinme sinyali güçlü olurdu; Reddit API reddedildiği için erişim yolu doğrulanacak.
-- Danışman onayı bekleniyor.
+- Ekip onayı: 2026-10-25 (`docs/kararlar.md`). Elle etiketleme o hafta görevli üyede.
 
 ## 4. X API Canlı Veri — Maliyet Hesabı ✅
 
