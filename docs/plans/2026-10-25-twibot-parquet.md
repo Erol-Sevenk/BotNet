@@ -1,0 +1,32 @@
+# Plan — TwiBot → Parquet (2026-10-25)
+
+**Durum:** Onaylandı (2026-10-25). Üst plan: [2026-10-24-twibot-yukleme.md](2026-10-24-twibot-yukleme.md) 5. adım.
+
+## Bağlam
+- Ekip kararı (2026-10-25, `docs/kararlar.md`): analiz/işleme Parquet + DuckDB.
+- Yerelde zip doğrulanamadı (Drive for Desktop kapalı) → TwiBot-20-Format22 zip içeriği not defterinin ilk adımında doğrulanır.
+
+## Betik — `src/twibot_to_parquet.py <ham_klasörü> <çıktı_klasörü>`
+TwiBot-22 ve TwiBot-20-Format22 için aynı betik; dönüşümleri DuckDB yapar (belleğe almadan).
+
+| Girdi | Çıktı | Not |
+|---|---|---|
+| `label.csv` + `split.csv` | `label.parquet` (`id, label, split`) | Birleştirilir; eşleşmeyen satır sayısı yazdırılır |
+| `edge.csv` (6,2 GB) | `edge/relation=<tip>/…parquet` (`source_id, target_id`) | İlişki tipine göre bölünür; sütunlar başlıktaki adla seçilir (sıra farkına dayanıklı) |
+| `user.json` | `user.parquet` | `public_metrics` sütunlara açılır, `created_at` zaman damgası, iç içe alanlar JSON metni |
+| `list.json`, `hashtag.json` | `list.parquet`, `hashtag.parquet` | Varsa; `own`/`membership`/`contain` kenarlarını yorumlamak için |
+| `tweet_*.json` | — | 7. adım |
+
+- Önce `<çıktı>.tmp`'e yazar, bitince adını değiştirir → yarıda kesilirse bozuk çıktı kalmaz. Hedef varsa durur.
+- Kontrol çıktısı yalnız sayılar: tablo satır sayıları, ilişki başına kenar, split × label. Hedef: 1 M kullanıcı, 170.185.937 kenar. Ham satır yazdırılmaz.
+
+## Not defteri — `notebooks/01_twibot_parquet.ipynb`
+Token kurulumu → repo klonu → Drive bağlama → zip içeriği doğrulama + yerel diske açma → betik (iki veri seti) Colab yerel diskine → `02_Veri/İŞLENMİŞ/twibot22/`, `twibot20/` (önce `.tmp` adıyla kopya, sonra ad değişikliği).
+- Sapma: EDA not defteri `02_twibot_eda.ipynb` olur.
+
+## Test
+Gerçek biçimi taklit eden küçük sahte veriyle yerelde (tek satırlık JSON dizisi, `source_id,relation,target_id`). Gerçek çalıştırma Faruk'ta, Colab'da.
+
+## İlerleme
+- ✅ 2026-10-25: betik + not defteri yazıldı; sahte veriyle yerelde denendi (DuckDB 2.0): label birleşimi (eşleşmeyenler dahil), edge bölme, `public_metrics` açma, `created_at` → TIMESTAMPTZ, iç içe/yalnız-null alanlar → JSON metni, hedef varsa durma; not defterinin zip hücresi sahte zip'le denendi.
+- ⏳ Colab'da gerçek çalıştırma (Faruk) → sayılar buraya.

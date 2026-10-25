@@ -23,7 +23,7 @@
 3. `notebooks/00_twibot_snapshot.ipynb`: kaynak → `HAM/` kopyası + MANIFEST (Faruk Colab'da çalıştırır).
 4. Biçim keşfi: JSON dizi mi / JSON Lines mı; ID önekleri (`u`, `t`, `l`, `h`?).
 5. `src/twibot_to_parquet.py`: label, split, user, edge → Parquet (`02_Veri/İŞLENMİŞ/`); edge ilişki tipine göre bölünür. TwiBot-20-Format22 ve TwiBot-22 için aynı betik.
-6. `notebooks/01_twibot_eda.ipynb`: sınıf dengesi, split, eksik değerler, derece dağılımı, ilişki × (kaynak, hedef öneki) tablosu, 20↔22 ID çakışması.
+6. `notebooks/02_twibot_eda.ipynb` (01 Parquet dönüşümü oldu): sınıf dengesi, split, eksik değerler, derece dağılımı, ilişki × (kaynak, hedef öneki) tablosu, 20↔22 ID çakışması.
 7. (Sonra) tweet'ler ijson ile dosya dosya; temel model + BotRGCN.
 
 ## İlerleme (2026-10-24)
@@ -36,7 +36,7 @@
 - ✅ Yerel ham veri setleri (`data/raw/*`) aynı klasör adlarıyla `02_Veri/HAM/` altına elle yüklendi; doğrulama: repodaki `data/raw/MANIFEST.csv`.
 
 ## Sıradaki (oturum 2026-10-24'te durduruldu)
-- **5. adım:** `src/twibot_to_parquet.py` — öneri Colab'da çalıştırmak (6,6 GB `edge.csv` yerele inmesin). Önce TwiBot-20-Format22 zip içeriği doğrulanır.
+- **5. adım:** ayrıntılı plan [2026-10-25-twibot-parquet.md](2026-10-25-twibot-parquet.md) — betik + `notebooks/01_twibot_parquet.ipynb` yazıldı, Colab'da çalıştırılacak.
 - **Ön koşul (her ekip üyesi kendi hesabıyla):** GitHub **classic** token, yalnız `repo` kapsamı, süreli → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Fine-grained token başkasının kişisel reposunda collaborator erişimini desteklemiyor (GitHub belgeleri). Faruk ✅ (klon denemesi OK). Kurulum adımları 5. adımın not defterinin başına yazılacak.
 
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
