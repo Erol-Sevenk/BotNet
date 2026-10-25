@@ -92,8 +92,20 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - Atıf: Kumar, Hamilton, Leskovec, Jurafsky (2018), "Community Interaction and Conflict on the Web", WWW.
 
 ### Bot etiketleri (zayıf etiket) ⚠️
-- r/BotDefense ban/flair kayıtları (literatürde kullanılmış), topluluk bot listeleri (r/BotList vb.), Reddit 2017 şeffaflık raporu şüpheli hesap listesi.
-- Hazır, yaygın kabul görmüş Reddit bot veri seti yok. Asıl başarı metrikleri X verisinde (TwiBot-22, TwiBot-20, Cresci-17) ölçülecek.
+- Hazır, yaygın kabul görmüş Reddit bot veri seti yok. Asıl başarı metrikleri X verisinde (TwiBot-22, TwiBot-20, Cresci-17) ölçülecek; Reddit'te iddia "bot" değil **"şüpheli / koordineli hesap"**.
+- **Eski kaynaklar 2026 verisine uymuyor:** r/BotDefense Temmuz 2023'te API değişiklikleri nedeniyle kapandı (ban listesi 144.926 hesap, 2023'e kadar); Reddit 2017 şeffaflık raporu 2015–2017 propaganda hesapları. En fazla yan kontrol olarak kullanılabilir.
+- **Zayıf etiket = bağımsız sinyaller**, en az ikisi uyuşan hesap "şüpheli":
+  | Sinyal | Gösterdiği | Kaynak |
+  |---|---|---|
+  | OSINT arşivindeki zararlı URL'yi paylaşmış | Dolandırıcılık | `url_archive.sqlite` (+ kısaltıcı açma) |
+  | Genç hesap + yüksek gönderi hızı | Toplu açılmış hesap | `src/reddit_author_age.py` |
+  | Çok hesapta neredeyse aynı metin | Kopyala-yapıştır kampanyası | Ham veri |
+  | Kısa Δt içinde aynı linki paylaşan grup | Koordinasyon | Co-URL (`src/graph/`) |
+  | Kendini bot olarak tanıtan ("I am a bot", AutoModerator) | Zararsız bilinen bot | Kontrol grubu |
+- **Altın set:** ekipçe ~300 hesap elle etiketlenir (100 yüksek skor, 100 orta, 100 rastgele), yazılı kılavuz, hesap başına 2 kişi, Cohen's kappa; Reddit sonuçları precision@k ile raporlanır.
+- **Döngüsellik kuralı:** etiketi üreten sinyal modele özellik olarak verilmez (ör. etiket OSINT eşleşmesiyse model URL bilgisini görmez).
+- Askıya alınma/silinme sinyali güçlü olurdu; Reddit API reddedildiği için erişim yolu doğrulanacak.
+- Danışman onayı bekleniyor.
 
 ## 4. X API Canlı Veri — Maliyet Hesabı ✅
 
