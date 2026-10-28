@@ -43,6 +43,10 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
     - **Önek tutarsızlığı:** varlık kendi `id`'sinde önekli (`"id": "t1497…"`, `"id": "u1217…"`), ama içerideki referanslar **öneksiz tamsayı**: tweet `author_id`, `in_reply_to_user_id`, `entities.user_mentions[].id`, liste `owner_id`. Birleştirmede `"u" + str(author_id)` gerekir.
     - Tweet alanları API v2 + v1.1 karışık: `author_id`, `conversation_id`, `public_metrics`, `referenced_tweets`, `lang`, `possibly_sensitive`, `source`; `entities` v1.1 biçiminde (`user_mentions`, `urls[].expanded_url`, `media`) → URL/OSINT için `expanded_url` hazır.
     - Kullanıcı: `created_at`, `description`, `entities`, `location`, `name`, `username`, `pinned_tweet_id`, `profile_image_url`, `protected`, `public_metrics`, `verified`, `withheld`.
+  - Tam dosyadan ✅ (Parquet dönüşümü, 2026-10-26):
+    - `split` değerleri readme'deki gibi `valid` değil **`val`**; ilişki adı `replied` değil **`replied_to`**.
+    - Etiket: 139.943 bot (%14,0) / 860.057 insan. Split 700 bin / 200 bin / 100 bin; **bot oranı split'e göre çok farklı:** train %7,8 · val %28,0 · test %29,4 → eşik/sınıf ağırlığı val'de ayarlanmalı, train dağılımına güvenilmemeli.
+    - Kenar sayıları: post 88.217.457 · discuss 66.000.633 · mentioned 4.759.388 · following 2.626.979 · contain 1.998.788 · retweeted 1.580.643 · followers 1.116.655 · replied_to 1.114.980 · membership 1.022.587 · like 595.794 · followed 493.556 · pinned 347.131 · quoted 289.476 · own 21.870 (= liste sayısı).
   - Hâlâ açık ⚠️: her ilişkinin kaynak/hedef varlık tipi (tam `edge.csv` taraması → EDA). Readme `edge.csv` için var olmayan `node.json`'a atıf yapıyor (eski tek dosya düzeni).
 - **Ölçek** ✅ (NeurIPS ek materyali): 1.000.000 kullanıcı, 88.217.457 tweet, 170.185.937 ilişki, 14 ilişki tipi.
 - **Boyut** ✅ (Drive): toplam ≈ 105 GB. `tweet_0..8.json` ≈ 97 GB (her biri 9,3–11,7 GB), `edge.csv` 6,19 GB, `user.json` 746 MB, `hashtag.json` 255 MB, `label.csv` 20,6 MB, `split.csv` 19,5 MB, `list.json` 4,7 MB. Kaynakta `edge.csv` 10.04.2025, `tweet_0.json` 27.01.2025'te güncellenmiş → sürüm MANIFEST'te kayıtlı. Önce tweet'siz çekirdek (~7 GB); tweet'ler Colab diskine tek tek kopyalanıp işlenir.
@@ -105,7 +109,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Altın set:** ekipçe ~300 hesap elle etiketlenir (100 yüksek skor, 100 orta, 100 rastgele), yazılı kılavuz, hesap başına 2 kişi, Cohen's kappa; Reddit sonuçları precision@k ile raporlanır.
 - **Döngüsellik kuralı:** etiketi üreten sinyal modele özellik olarak verilmez (ör. etiket OSINT eşleşmesiyse model URL bilgisini görmez).
 - Askıya alınma/silinme sinyali güçlü olurdu; Reddit API reddedildiği için erişim yolu doğrulanacak.
-- Ekip onayı: 2026-10-25 (`docs/kararlar.md`). Elle etiketleme o hafta görevli üyede.
+- Ekip onayı 2026-10-25, danışman onayı 2026-10-28 (`docs/kararlar.md`). Elle etiketleme o hafta görevli üyede.
 
 ## 4. X API Canlı Veri — Maliyet Hesabı ✅
 

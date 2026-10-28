@@ -7,8 +7,13 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 1. **Depolama:** Veri analizi ve işleme → Parquet + DuckDB. LLM entegrasyonu ve dashboard → PostgreSQL (vektör araması için pgvector önerildi).
    Gerekçe: TwiBot-22 ≈ 105 GB JSON/CSV; Parquet sütun bazlı okuma ve sıkıştırma sağlıyor, DuckDB Colab RAM'ine sığmayan veriyi diskten sorgulayabiliyor. Dashboard/LLM tabloları küçük, çok kullanıcılı erişim gerekiyor.
 2. **Kapsam:** Ana omurga Reddit (Arctic Shift, 2026) + X (TwiBot-22/20, Cresci-17, etiketli). Platformlar arası Co-URL kenarı → Reddit + Bluesky.
-   Gerekçe: TwiBot 2022 verisi, Reddit 2026 → aynı dönemde ortak link olamaz. Canlı X verisi ayda ≈ 200 $+; Bluesky ücretsiz ve anahtarsız. 20 dk denemede 18 kripto domain'inin 10'u Reddit verimizde de var. **Danışman onayı bekleniyor.**
+   Gerekçe: TwiBot 2022 verisi, Reddit 2026 → aynı dönemde ortak link olamaz. Canlı X verisi ayda ≈ 200 $+; Bluesky ücretsiz ve anahtarsız. 20 dk denemede 18 kripto domain'inin 10'u Reddit verimizde de var. **Danışman onayladı (2026-10-28).**
 3. **wallstreetbets kapsam dışı.**
    Gerekçe: Nis–Eyl 2026'da 4,63 M yorum; diğer 6 subreddit'in toplamının (~1,07 M) 4 katından fazla. Kripto dolandırıcılık odağını sulandırır, işleme maliyetini ~5 katına çıkarır.
 4. **Reddit zayıf etiket yaklaşımı kabul edildi** (ayrıntı: `docs/veri-kaynaklari.md` → "Bot etiketleri"). Elle etiketleme (altın set) o hafta görevli olan üye tarafından yapılır.
 5. **Faruk'un toplama betikleri** şimdilik `src/` kökünde kalır; `src/collection/` taşıması ertelendi.
+
+## 2026-10-28 — Danışman görüşmesi
+
+6. **Bluesky** platformlar arası Co-URL kenarı için yardımcı kaynak olarak onaylandı (karar 2). Sıradaki: 1 haftalık pilot planı.
+7. **Reddit sinyal stratejisi** (zayıf etiket: bağımsız sinyaller + altın set + döngüsellik kuralı) onaylandı (karar 4).

@@ -29,4 +29,5 @@ Gerçek biçimi taklit eden küçük sahte veriyle yerelde (tek satırlık JSON 
 
 ## İlerleme
 - ✅ 2026-10-25: betik + not defteri yazıldı; sahte veriyle yerelde denendi (DuckDB 2.0): label birleşimi (eşleşmeyenler dahil), edge bölme, `public_metrics` açma, `created_at` → TIMESTAMPTZ, iç içe/yalnız-null alanlar → JSON metni, hedef varsa durma; not defterinin zip hücresi sahte zip'le denendi.
-- ⏳ Colab'da gerçek çalıştırma (Faruk) → sayılar buraya.
+- ✅ 2026-10-26 TwiBot-22 Colab'da dönüştürüldü (3 dk): `label` 1.000.000 (eksik label/split 0), `edge` 170.185.937 / 14 tip, `user` 1.000.000 × 17 sütun (created_at boş 0), `list` 21.870, `hashtag` 5.146.289. Makaledeki sayılarla birebir.
+- ⚠️ TwiBot-20-Format22 zip'inde `user.json` yok: kullanıcılar `node.json`'da (5,77 GB, tek satırlık dizi, kullanıcı + tweet karışık, ilk kayıt kullanıcı ve alanları TwiBot-22 `user.json` ile aynı). CSV başlıkları TwiBot-22 ile aynı. Ayrıca `user_info.pt` (0,72 GB, yazarların hazır tensörü) ve `test.ipynb` — kullanılmıyor. Betik değişikliği onay bekliyor.
