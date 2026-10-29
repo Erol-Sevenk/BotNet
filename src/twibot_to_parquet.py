@@ -99,7 +99,9 @@ def json_table(con, src: Path, out: Path, name: str, target: str = "", users_onl
             else:  # birleşik şemada tweet metrikleri de var → yalnız kullanıcınınkiler
                 select += [f"{c}.{ident(k)} AS {ident(k)}" for k in sample[col]]
         elif col == "created_at" and typ == "VARCHAR":
-            select.append(f"TRY_CAST({c} AS TIMESTAMPTZ) AS {c}")
+            # TwiBot-22: '2009-04-21 01:24:56+00:00'; TwiBot-20: Twitter v1.1 'Tue Apr 21 01:24:56 +0000 2009 '
+            select.append(f"COALESCE(TRY_CAST({c} AS TIMESTAMPTZ), "
+                          f"try_strptime(trim({c}), '%a %b %d %H:%M:%S %z %Y')) AS {c}")
         elif "NULL" in typ or any(k in typ for k in NESTED):  # yalnız null içeren alan ('"NULL"') de
             select.append(f"CAST(to_json({c}) AS VARCHAR) AS {c}")
         else:
