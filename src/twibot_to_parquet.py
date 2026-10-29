@@ -1,7 +1,9 @@
 """TwiBot-22 / TwiBot-20-Format22 → Parquet (plan: docs/plans/2026-10-25-twibot-parquet.md).
 
-Girdi klasöründe label.csv, split.csv, edge.csv, user.json zorunlu; list.json, hashtag.json varsa işlenir.
-tweet_*.json bu betiğin kapsamında değil (docs/plans/2026-10-24-twibot-yukleme.md 7. adım).
+Girdi klasöründe label.csv, split.csv, edge.csv ve user.json zorunlu; list.json, hashtag.json varsa işlenir.
+TwiBot-20-Format22'de user.json yok: kullanıcılar tweet'lerle birlikte node.json'da → yalnız 'u…' kayıtları,
+ilk kullanıcı kaydının alanlarıyla alınır (TwiBot-22 user.parquet ile aynı sütunlar).
+Tweet'ler bu betiğin kapsamında değil (docs/plans/2026-10-24-twibot-yukleme.md 7. adım).
 
 Çıktı:
     label.parquet          id, label, split (label.csv ile split.csv birleşimi)
@@ -13,13 +15,15 @@ tweet_*.json bu betiğin kapsamında değil (docs/plans/2026-10-24-twibot-yuklem
 
 Kullanım: python src/twibot_to_parquet.py <ham_klasörü> <çıktı_klasörü>
 """
+import json
 import shutil
 import sys
 from pathlib import Path
 
 import duckdb
 
-REQUIRED = ["label.csv", "split.csv", "edge.csv", "user.json"]
+REQUIRED = ["label.csv", "split.csv", "edge.csv"]
+USER_SOURCES = ["user.json", "node.json"]  # biri yeterli; node.json = TwiBot-20-Format22
 OPTIONAL_JSON = ["list.json", "hashtag.json"]
 NESTED = ("STRUCT", "MAP", "[]", "JSON", "UNION")  # Parquet'e JSON metni olarak yazılır
 
@@ -62,22 +66,47 @@ def edges(con, src: Path, out: Path) -> None:
         print(f"   {rel}: {c:,}")
 
 
-def json_table(con, src: Path, out: Path, name: str) -> None:
-    """Tek satırlık JSON dizisini Parquet'e yazar; şema tüm dosya taranarak çıkarılır."""
+def first_user(path: Path) -> dict:
+    """Tek satırlık dizinin başından ilk kullanıcı kaydını (id 'u…') okur."""
+    with path.open(encoding="utf-8") as f:
+        head = f.read(1 << 22)
+    dec, i = json.JSONDecoder(), head.index("[") + 1
+    try:
+        while True:
+            while head[i] in " \r\n\t,":
+                i += 1
+            obj, i = dec.raw_decode(head, i)
+            if str(obj.get("id", "")).startswith("u"):
+                return obj
+    except (ValueError, IndexError):
+        raise SystemExit(f"{path.name}: ilk 4 MB'ta kullanıcı kaydı bulunamadı")
+
+
+def json_table(con, src: Path, out: Path, name: str, target: str = "", users_only: bool = False) -> None:
+    """Tek satırlık JSON dizisini Parquet'e yazar; şema tüm dosya taranarak çıkarılır.
+
+    users_only: yalnız 'u…' kayıtları ve ilk kullanıcı kaydındaki alanlar (karışık node.json için).
+    """
     rel = f"read_json({q(src / name)}, format='array', sample_size=-1)"
+    sample = first_user(src / name) if users_only else None
+    types = {col: typ for col, typ, *_ in con.execute(f"DESCRIBE SELECT * FROM {rel}").fetchall()}
     select = []
-    for col, typ, *_ in con.execute(f"DESCRIBE SELECT * FROM {rel}").fetchall():
-        c = ident(col)
+    for col in (sample if sample is not None else types):  # node.json: tweet'e özgü alanlar alınmaz, sıra kullanıcınınki
+        c, typ = ident(col), types[col]
         if col == "public_metrics" and typ.startswith("STRUCT"):
-            select.append(f"UNNEST({c})")  # followers_count, following_count, tweet_count, listed_count
+            if sample is None:
+                select.append(f"UNNEST({c})")  # followers_count, following_count, tweet_count, listed_count
+            else:  # birleşik şemada tweet metrikleri de var → yalnız kullanıcınınkiler
+                select += [f"{c}.{ident(k)} AS {ident(k)}" for k in sample[col]]
         elif col == "created_at" and typ == "VARCHAR":
             select.append(f"TRY_CAST({c} AS TIMESTAMPTZ) AS {c}")
         elif "NULL" in typ or any(k in typ for k in NESTED):  # yalnız null içeren alan ('"NULL"') de
             select.append(f"CAST(to_json({c}) AS VARCHAR) AS {c}")
         else:
             select.append(c)
-    target = out / name.replace(".json", ".parquet")
-    con.execute(f"COPY (SELECT {', '.join(select)} FROM {rel}) TO {q(target)} (FORMAT parquet)")
+    target = out / (target or name.replace(".json", ".parquet"))
+    where = " WHERE id LIKE 'u%'" if users_only else ""
+    con.execute(f"COPY (SELECT {', '.join(select)} FROM {rel}{where}) TO {q(target)} (FORMAT parquet)")
     t = f"read_parquet({q(target)})"
     cols = [d[0] for d in con.execute(f"SELECT * FROM {t} LIMIT 0").description]
     n = con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
@@ -94,6 +123,8 @@ def main() -> int:
         return 2
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     missing = [f for f in REQUIRED if not (src / f).is_file()]
+    if not any((src / f).is_file() for f in USER_SOURCES):
+        missing.append(" / ".join(USER_SOURCES))
     if missing:
         print("Eksik dosya:", ", ".join(missing))
         return 1
@@ -109,7 +140,10 @@ def main() -> int:
     con.execute("SET TimeZone = 'UTC'")
     labels(con, src, tmp)
     edges(con, src, tmp)
-    json_table(con, src, tmp, "user.json")
+    if (src / "user.json").is_file():
+        json_table(con, src, tmp, "user.json")
+    else:
+        json_table(con, src, tmp, "node.json", target="user.parquet", users_only=True)
     for name in OPTIONAL_JSON:
         if (src / name).is_file():
             json_table(con, src, tmp, name)
