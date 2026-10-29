@@ -14,12 +14,15 @@ tw22: TwiBot-22 tweet_*.json dosyalarını tek tek işler — Colab yerel diskin
       yalnız kontrol dosyasında sayılır.
 tw20: TwiBot-20 tweet'leri (zip içindeki node.json, yalnız id + text) → <temiz>/tweet/data.parquet;
       yazar `post` kenarından. Tweet'lerde zaman ve link alanı yok → URL tablosu yok.
+ozet: TwiBot-22 tweet/URL tablolarının özet sayıları (bot × insan, yıl, domain'ler, Co-URL adayları)
+      → <temiz>/tweet_ozet.json. Domain listesi yalnız ≥100 farklı hesabın paylaştığı domain'leri içerir.
 
 Ekrana yalnız sayılar basılır. Okuma: read_parquet('<temiz>/tweet/*/*.parquet', hive_partitioning=true)
 
 Kullanım:
     python src/twibot_tweets.py tw22 <TwiBot-22 ham klasörü> <twibot22_temiz> <yerel çalışma klasörü>
     python src/twibot_tweets.py tw20 <TwiBot-20-Format22.zip> <twibot20_temiz> <yerel çalışma klasörü>
+    python src/twibot_tweets.py ozet <twibot22_temiz> <yerel çalışma klasörü>
 """
 import json
 import shutil
@@ -225,8 +228,103 @@ def tw20(zip_path: Path, temiz: Path, work: Path) -> int:
     return 0
 
 
+def rows(con, sql: str) -> list:
+    return [list(r) for r in con.execute(sql).fetchall()]
+
+
+PAIR_LIMIT = 300_000_000  # tekil çift sayımı (self-join) yalnız bu kadar ham çifte kadar yapılır
+
+
+def ozet(temiz: Path, work: Path) -> int:
+    """Co-URL kenarının tanımı için özet sayılar (plan 4. adım). Co-URL adayı: iç link, kısaltıcı ve retweet dışı
+    URL satırları; aynı normalize linki paylaşan farklı hesaplar."""
+    work.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    con = connect(work)
+    con.execute(f"CREATE TEMP TABLE lbl AS SELECT id AS author_id, label FROM read_parquet({q(temiz / 'label.parquet')})")
+    tw = f"read_parquet({q(temiz / 'tweet' / '*' / '*.parquet')})"
+    ur = f"read_parquet({q(temiz / 'tweet_url' / '*' / '*.parquet')})"
+    out = {}
+
+    # sınıf başına: hesap, tweet'i olan hesap, tweet, linkli/retweet oranı
+    out["sinif_hesap"] = rows(con, "SELECT label, count(*) FROM lbl GROUP BY 1 ORDER BY 1")
+    out["sinif_tweet"] = {"sutunlar": ["label", "tweet", "tweeti_olan_hesap", "linkli_orani", "retweet_orani"],
+                          "satirlar": rows(con, f"""
+        SELECT label, count(*), count(DISTINCT author_id),
+               round(avg((len(urls) > 0)::INT), 4), round(avg(retweet::INT), 4)
+        FROM {tw} JOIN lbl USING (author_id) GROUP BY 1 ORDER BY 1""")}
+    out["sinif_url"] = {"sutunlar": ["label", "url_satir", "ic_link_orani", "kisaltici_orani", "retweet_orani"],
+                        "satirlar": rows(con, f"""
+        SELECT label, count(*), round(avg(ic_link::INT), 4), round(avg(kisaltici::INT), 4), round(avg(retweet::INT), 4)
+        FROM {ur} JOIN lbl USING (author_id) GROUP BY 1 ORDER BY 1""")}
+    out["yil_tweet"] = {"sutunlar": ["yil", "bot", "human"], "satirlar": rows(con, f"""
+        SELECT year(created_at), count(*) FILTER (label = 'bot'), count(*) FILTER (label = 'human')
+        FROM {tw} JOIN lbl USING (author_id) GROUP BY 1 ORDER BY 1""")}
+    out["domain_ilk40"] = {"sutunlar": ["domain", "url_satir", "hesap", "bot_hesap_orani", "kisaltici"],
+                           "satirlar": rows(con, f"""
+        SELECT domain, count(*), count(DISTINCT author_id),
+               round(count(DISTINCT author_id) FILTER (label = 'bot') / count(DISTINCT author_id), 4), any_value(kisaltici)
+        FROM {ur} JOIN lbl USING (author_id) WHERE NOT ic_link
+        GROUP BY 1 HAVING count(DISTINCT author_id) >= 100 ORDER BY 2 DESC LIMIT 40""")}
+
+    # Co-URL adayları: link × hesap, sonra link başına hesap sayısı (k) ve bot sayısı (b)
+    con.execute(f"""CREATE TEMP TABLE ua AS
+        SELECT url_norm, any_value(domain) AS domain, author_id, any_value(label) AS label
+        FROM {ur} JOIN lbl USING (author_id)
+        WHERE NOT ic_link AND NOT kisaltici AND NOT retweet
+        GROUP BY url_norm, author_id""")
+    con.execute("""CREATE TEMP TABLE uu AS
+        SELECT url_norm, any_value(domain) AS domain, count(*)::BIGINT AS k, count(*) FILTER (label = 'bot')::BIGINT AS b
+        FROM ua GROUP BY 1""")
+    bins = "CASE WHEN k = 1 THEN '1' WHEN k = 2 THEN '2' WHEN k <= 5 THEN '3-5' WHEN k <= 20 THEN '6-20' " \
+           "WHEN k <= 100 THEN '21-100' WHEN k <= 1000 THEN '101-1000' ELSE '>1000' END"
+    out["co_url_hesap_bot_orani"] = one(con, "SELECT round(avg((label = 'bot')::INT), 4) FROM (SELECT DISTINCT author_id, label FROM ua)")
+    out["co_url_k_dagilimi"] = {"sutunlar": ["k", "link", "ham_cift", "bot_bot", "bot_insan", "insan_insan"],
+                                "satirlar": rows(con, f"""
+        SELECT {bins} AS kb, count(*), sum(k * (k - 1) // 2), sum(b * (b - 1) // 2), sum(b * (k - b)),
+               sum((k - b) * (k - b - 1) // 2)
+        FROM uu GROUP BY 1 ORDER BY min(k)""")}
+    out["co_url_kapsam"] = {"sutunlar": ["label", "link_paylasan_hesap", "k_2_100_baglanan", "k_2_20_baglanan"],
+                            "satirlar": rows(con, """
+        SELECT label, count(DISTINCT author_id),
+               count(DISTINCT author_id) FILTER (k BETWEEN 2 AND 100), count(DISTINCT author_id) FILTER (k BETWEEN 2 AND 20)
+        FROM ua JOIN uu USING (url_norm) GROUP BY 1 ORDER BY 1""")}
+    out["co_url_cift_ureten_domain_ilk25"] = {"sutunlar": ["domain", "link_k2", "ham_cift", "cift_payi", "bot_bot_payi"],
+                                              "satirlar": rows(con, """
+        WITH d AS (SELECT domain, count(*) AS link, sum(k * (k - 1) // 2) AS cift, sum(b * (b - 1) // 2) AS bb
+                   FROM uu WHERE k >= 2 GROUP BY 1)
+        SELECT domain, link, cift, round(cift / sum(cift) OVER (), 4), round(bb / cift, 4)
+        FROM d WHERE link >= 100 ORDER BY cift DESC LIMIT 25""")}
+
+    # k 2–100 linklerden tekil hesap çiftleri (asıl kenar sayısı); ham çift çok büyükse atlanır
+    raw = one(con, "SELECT coalesce(sum(k * (k - 1) // 2), 0) FROM uu WHERE k BETWEEN 2 AND 100")
+    if raw <= PAIR_LIMIT:
+        con.execute("""CREATE TEMP TABLE pair AS
+            SELECT a.author_id AS u, c.author_id AS v, count(*) AS ortak_link
+            FROM ua a JOIN uu USING (url_norm) JOIN ua c USING (url_norm)
+            WHERE k BETWEEN 2 AND 100 AND a.author_id < c.author_id GROUP BY 1, 2""")
+        out["co_url_tekil_cift_k2_100"] = {
+            "sutunlar": ["ortak_link", "cift", "bot_bot", "bot_insan", "insan_insan"], "satirlar": rows(con, """
+            SELECT CASE WHEN ortak_link = 1 THEN '1' WHEN ortak_link = 2 THEN '2' WHEN ortak_link <= 5 THEN '3-5'
+                        ELSE '>5' END AS ob, count(*),
+                   count(*) FILTER (lu.label = 'bot' AND lv.label = 'bot'),
+                   count(*) FILTER ((lu.label = 'bot') <> (lv.label = 'bot')),
+                   count(*) FILTER (lu.label = 'human' AND lv.label = 'human')
+            FROM pair JOIN lbl lu ON lu.author_id = u JOIN lbl lv ON lv.author_id = v
+            GROUP BY 1 ORDER BY min(ortak_link)""")}
+    else:
+        out["co_url_tekil_cift_k2_100"] = f"atlandı: ham çift {raw:,} > {PAIR_LIMIT:,}"
+    con.close()
+    out["sure_dk"] = round((time.time() - t0) / 60, 1)
+    (temiz / "tweet_ozet.json").write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False, default=str))
+    return 0
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    if len(sys.argv) == 4 and sys.argv[1] == "ozet":
+        return ozet(Path(sys.argv[2]), Path(sys.argv[3]))
     if len(sys.argv) != 5 or sys.argv[1] not in ("tw22", "tw20"):
         print(__doc__)
         return 2
