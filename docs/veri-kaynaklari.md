@@ -56,8 +56,10 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 
 ### TwiBot-20 ✅
 - **Rol:** TwiBot-22'nin küçük kardeşi. Grafik/GNN kodu önce burada geliştirilir ve hata ayıklanır, sonra TwiBot-22'de çalıştırılır. Yayımlanmış sonuçlarla (BotRGCN vb.) karşılaştırma.
-- **Ölçek** ⚠️ (makale, arXiv 2106.13088): ~229 bin kullanıcı, ~11,8 bin etiketli (train/val/test), ~33 milyon tweet; ilişki: follower/following. Veri gelince doğrula.
-- **Boyut** ⚠️: birkaç GB (tahmin) → yerelde ve Colab'da rahat.
+- **Ölçek** ✅ (Parquet dönüşümü, 2026-10-29): 229.580 kullanıcı; etiketli 11.826 (train 8.278 · val 2.365 · test 1.183), kalan 217.754 `support` split'inde etiketsiz komşu (yalnız grafik için). Bot oranı dengeli: train %56 · val %55 · test %54 (TwiBot-22'nin tersine).
+- **Kenarlar** ✅: 33.716.171 / 3 tip — post 33.488.192 · `friend` 117.110 (takip ettikleri) · `follow` 110.869 (takipçileri). Adlar TwiBot-22'den farklı (`following`/`followers`) → grafikte eşlenmeli.
+- **Dosyalar** ✅: Format22 zip'inde `user.json` yok; kullanıcılar tweet'lerle birlikte `node.json`'da (5,77 GB). `created_at` Twitter v1.1 biçiminde (`Tue Apr 21 01:24:56 +0000 2009 `, sonda boşluk); 96 kullanıcıda yok. `user_info.pt` (yazarların hazır tensörü) kullanılmıyor.
+- **Boyut** ✅: zip 2,35 GB; Parquet çekirdeği 0,21 GB (`İŞLENMİŞ/twibot20/`).
 - **Kurallar:** TwiBot-20 ile TwiBot-22 birleştirilmez (farklı dönem ve etiketleme); her biri kendi split'iyle değerlendirilir. Çapraz deney (20'de eğit → 22'de test) yapılırsa önce kullanıcı ID çakışması kontrol edilir (sızıntı).
 - **Kaynak:** https://github.com/BunsenFeng/TwiBot-20
 

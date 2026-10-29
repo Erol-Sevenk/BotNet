@@ -36,7 +36,8 @@
 - ✅ Yerel ham veri setleri (`data/raw/*`) aynı klasör adlarıyla `02_Veri/HAM/` altına elle yüklendi; doğrulama: repodaki `data/raw/MANIFEST.csv`.
 
 ## Sıradaki (oturum 2026-10-24'te durduruldu)
-- **5. adım:** ayrıntılı plan [2026-10-25-twibot-parquet.md](2026-10-25-twibot-parquet.md) — betik + `notebooks/01_twibot_parquet.ipynb` yazıldı, Colab'da çalıştırılacak.
+- ✅ **5. adım** (2026-10-29): [2026-10-25-twibot-parquet.md](2026-10-25-twibot-parquet.md) — TwiBot-22 (4,67 GB) ve TwiBot-20 (0,21 GB) `02_Veri/İŞLENMİŞ/` altında.
+- **Sıradaki: 6. adım** `notebooks/02_twibot_eda.ipynb`.
 - **Ön koşul (her ekip üyesi kendi hesabıyla):** GitHub **classic** token, yalnız `repo` kapsamı, süreli → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Fine-grained token başkasının kişisel reposunda collaborator erişimini desteklemiyor (GitHub belgeleri). Faruk ✅ (klon denemesi OK). Kurulum adımları 5. adımın not defterinin başına yazılacak.
 
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
