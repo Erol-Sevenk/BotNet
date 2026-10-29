@@ -1,0 +1,52 @@
+# Plan — Bluesky 1 Haftalık Pilot (2026-10-29)
+
+**Durum:** Onaylandı (2026-10-29). Karar: `docs/kararlar.md` 2 ve 6 (danışman onayı 2026-10-28).
+
+## Pilotun cevaplayacağı soru
+1. Bir haftada Reddit (6 subreddit) ile Bluesky arasında **aynı dönemde** kaç ortak link çıkıyor? (Platformlar arası Co-URL kenarı veri üretir mi?)
+2. Faruk'un bilgisayarında bir hafta kesintisiz toplama gerçekçi mi? (Kesinti, disk, bant genişliği.)
+
+## 1. Toplama — `src/bluesky_pilot.py run`
+- Kaynak: Jetstream v2 (herkese açık, anahtarsız); yalnız `app.bsky.feed.post` commit'leri + hesap olayları.
+- Yalnız **linkli gönderiler**, alanlar: gönderi anahtarı (DID+rkey hash'i), yazar takma kimliği (`b_…`, Reddit'teki tuzlu hash), zaman, link (facet + dış bağlantı önizlemesi), dil, kripto bayrağı. **Metin saklanmaz** (kripto bayrağı denemedeki kalıpla hesaplanıp metin atılır).
+- Silme: silinen gönderi silinir. Hesap olayları (karar 8, `docs/kararlar.md`): `deleted`/`deactivated` → hesabın tüm satırları silinir; moderasyon (`takendown`, `throttled` vb.) → satırlar kalır, hesap yerel durum tablosunda işaretlenir; yeniden aktifleşirse işaret kalkar.
+- Düzenleme (`update`): gönderinin linkleri yenisiyle değiştirilir.
+- Gerçek DID yalnız kripto bayraklı yazarlar için ayrı yerel tabloda (sonda profil çekmek için); bilgisayardan çıkmaz (Drive/GitHub yok).
+- Kesinti: son olay numarası (cursor) düzenli kaydedilir, kopunca kalınan yerden devam; kurtarılamayan boşluklar oturum tablosuna yazılır → kapsama oranı ölçülür.
+- Depolama: `data/interim/bluesky.sqlite` (git'e girmez). Hafta sonunda yalnız takma kimlikli tablo Drive'a.
+- Tahmin: günde ~470 bin linkli gönderi, hafta ~3,3 M satır, ~0,5 GB; trafik günde 2–3 GB (kısa denemede ölçülecek).
+- Çalıştırma: Görev Zamanlayıcı, oturum açılınca başla + çökerse yeniden başlat (`src/register_bluesky_task.ps1`).
+
+## 2. Reddit tarafı
+Hafta bitince (+36 saat) aynı haftanın verisi: `python src/reddit_pilot.py <başlangıç> <bitiş>` → MANIFEST. Yeni kod yok.
+
+## 3. Analiz — `src/bluesky_pilot.py report` (yalnız toplu sayılar)
+- Kapsama ve kesintiler; günlük hacim, linkli ve kripto oranı.
+- Link normalizasyonu (küçük harf host, `www` ve `utm_*` atılır, sondaki `/`); Reddit'le aynı hafta **tam link** ve **domain** kesişimi; iki platformdaki paylaşım zaman farkı dağılımı.
+- Co-URL adayları: iki platformda 24 saat içinde paylaşılan linkler; Bluesky içinde ≥2 hesap.
+- Kısaltıcılar (bit.ly, is.gd…): yalnız sayı; açma OSINT füzyon planında.
+- Profil (açılış tarihi, takipçi/takip/gönderi): kripto bayraklı + Reddit'le eşleşen hesaplar, public AppView.
+- Rapor: `docs/bluesky-pilot-raporu.md`.
+
+## 4. Başarı ölçütü
+Sürekli toplamaya geçiş: haftada yaygın domain'ler (youtube, x.com, google…) dışında **≥30 farklı link** iki platformda 24 saat içinde paylaşılmış **ve** kapsama **≥%90**. Değilse: domain düzeyinde kenar veya TwiBot içi Co-URL.
+
+## Kısa deneme sonuçları (2026-10-29, Jetstream v2 us-east, 8 dk)
+- 3.635 mesaj/dk; trafik 28,6 MB / 8 dk → **günde ≈ 5,2 GB, haftada ≈ 36 GB** (tahminin üstünde).
+- Olaylar: create 27.730 · delete 1.175 · account 184 · update 7 (düzenleme → kayıt yenilenir).
+- Zarf: `{"$type": "message", "payload": {...}}`; commit payload: `did, seq (int), time (ISO), rkey, operation, record`; account payload: `account.active`, `account.status`.
+- Hesap olayları (8 dk): aktif 142 · takendown 15 · deactivated 14 · deleted 12 · throttled 1.
+- `cursor=<seq>` ile devam boşluksuz (kapsayıcı). Zaman damgalı cursor ile **24 saat geri sarma çalıştı**; 72 saatte olay zamanı okunamadı (pencere 24–72 sa arası, belirsiz). → Bilgisayar ≤24 saat kapalı kalırsa veri kaybı yok.
+- İlk 8 dk'lık denemede bir kez "keepalive ping timeout" kopması → toplayıcı kopunca son seq'ten yeniden bağlanmalı.
+
+## 5. Adımlar
+1. Kısa deneme (10 dk): v2 olay biçimleri, cursor ile devam, geri sarma penceresi, trafik.
+2. Betik + `requirements.txt` (`websockets`) + görev kaydı; sahte olaylarla test.
+3. Toplama 7 gün; günlük kısa durum kontrolü.
+4. Aynı haftanın Reddit verisi.
+5. Rapor + `docs/veri-kaynaklari.md` Bluesky bölümü (erişim, saklanan alanlar, geliştirici kurallarına uyum).
+
+## İlerleme
+- ✅ 2026-10-29 Adım 1 kısa deneme (sonuçlar yukarıda).
+- ✅ 2026-10-29 Adım 2: `src/bluesky_pilot.py` (`run`, `status`) + `src/register_bluesky_task.ps1` + `requirements.txt` (`websockets`). Sahte olaylarla denendi (oluştur/düzenle/sil, bsky iç linki, kendi silinen hesap → satırlar silindi, takendown → işaret, throttled→aktif → işaret kalktı); canlı 75 sn + yeniden başlatmada cursor'dan devam; pencere yokken (pythonw) log'a yazıyor. Canlı örnek: 77 sn'de 804 linkli gönderi (~625/dk, günün saatine bağlı).
+- ⏳ Adım 3: görev kaydı + 7 gün toplama.

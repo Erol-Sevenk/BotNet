@@ -17,3 +17,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 6. **Bluesky** platformlar arası Co-URL kenarı için yardımcı kaynak olarak onaylandı (karar 2). Sıradaki: 1 haftalık pilot planı.
 7. **Reddit sinyal stratejisi** (zayıf etiket: bağımsız sinyaller + altın set + döngüsellik kuralı) onaylandı (karar 4).
+
+## 2026-10-29 — Bluesky pilotu
+
+8. **Pasif hesaplar:** kullanıcının kendi kararı (`deleted`, `deactivated`) → hesabın tüm satırları silinir. Moderasyon kararı (`takendown`, `throttled` vb.) → satırlar yerelde "kaldırıldı" işaretiyle tutulur, dışarı çıkmaz, raporda yalnız toplu sayı.
+   Gerekçe: moderasyonla kaldırılma, Reddit'te göremediğimiz "askıya alındı" sinyalinin karşılığı → zayıf etiketlerin isabetini kontrol etmek için.

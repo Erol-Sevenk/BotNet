@@ -4,3 +4,4 @@ networkx
 python-dotenv
 duckdb
 ijson
+websockets
