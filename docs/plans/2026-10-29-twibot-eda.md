@@ -25,4 +25,4 @@ Bağlı bileşenler (Erol'un grafik işi), tweet içerikleri (7. adım).
 
 ## İlerleme
 - ✅ 2026-10-29 `notebooks/02_twibot_eda.ipynb` yazıldı. Sahte TwiBot-22/20 verisiyle (dönüştürücüden geçirilmiş, 3.000 + 1.800 kullanıcı, `support` ve 20↔22 ortak hesaplar dahil) tüm analiz hücreleri yerelde çalıştı: 19 tablo, 7 grafik. Renk paleti (insan `#2a78d6`, bot `#eb6834`) renk körlüğü denetiminden geçti. DuckDB 1.x ve 2.0 uyumlu.
-- ⏳ Colab'da gerçek çalıştırma (Faruk) → `docs/twibot-eda-raporu.md`.
+- ✅ 2026-10-29 Colab'da gerçek çalıştırma. Düzeltme `1e5aedf`: TwiBot-20 bayrakları metin (`"True "`) ve metinler sonda boşluklu. Bulgular `docs/twibot-eda-raporu.md`, grafikler `docs/img/twibot-eda/`.

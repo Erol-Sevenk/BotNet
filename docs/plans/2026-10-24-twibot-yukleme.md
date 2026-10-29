@@ -37,7 +37,8 @@
 
 ## Sıradaki (oturum 2026-10-24'te durduruldu)
 - ✅ **5. adım** (2026-10-29): [2026-10-25-twibot-parquet.md](2026-10-25-twibot-parquet.md) — TwiBot-22 (4,67 GB) ve TwiBot-20 (0,21 GB) `02_Veri/İŞLENMİŞ/` altında.
-- **Sıradaki: 6. adım** `notebooks/02_twibot_eda.ipynb`.
+- ✅ **6. adım** (2026-10-29): [2026-10-29-twibot-eda.md](2026-10-29-twibot-eda.md) — bulgular `docs/twibot-eda-raporu.md`.
+- **Sıradaki:** veri sözlüğü (`docs/veri-sozlugu.md`), sonra 7. adım.
 - **Ön koşul (her ekip üyesi kendi hesabıyla):** GitHub **classic** token, yalnız `repo` kapsamı, süreli → Colab Gizli anahtarlar'a `GITHUB_TOKEN`. Fine-grained token başkasının kişisel reposunda collaborator erişimini desteklemiyor (GitHub belgeleri). Faruk ✅ (klon denemesi OK). Kurulum adımları 5. adımın not defterinin başına yazılacak.
 
 ## Ek — Otomatik arşiv kopyası (2026-10-24, onaylandı)
