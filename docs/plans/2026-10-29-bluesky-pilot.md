@@ -49,4 +49,4 @@ Sürekli toplamaya geçiş: haftada yaygın domain'ler (youtube, x.com, google�
 ## İlerleme
 - ✅ 2026-10-29 Adım 1 kısa deneme (sonuçlar yukarıda).
 - ✅ 2026-10-29 Adım 2: `src/bluesky_pilot.py` (`run`, `status`) + `src/register_bluesky_task.ps1` + `requirements.txt` (`websockets`). Sahte olaylarla denendi (oluştur/düzenle/sil, bsky iç linki, kendi silinen hesap → satırlar silindi, takendown → işaret, throttled→aktif → işaret kalktı); canlı 75 sn + yeniden başlatmada cursor'dan devam; pencere yokken (pythonw) log'a yazıyor. Canlı örnek: 77 sn'de 804 linkli gönderi (~625/dk, günün saatine bağlı).
-- ⏳ Adım 3: görev kaydı + 7 gün toplama.
+- ⏳ Adım 3: görev kaydedildi ve başladı 2026-10-29 15:20 UTC (18:20 TR), bitiş 2026-11-05T16:00 UTC. Reddit aynı hafta: 2026-11-07 sonrası `python src/reddit_pilot.py 2026-10-29 2026-11-06`.
