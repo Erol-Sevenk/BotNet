@@ -39,7 +39,7 @@ Yalnız toplu sayılar; ham satır yok.
 | withheld | 100 | 100 | 100 | 100 |
 
 - **Boşluk kendisi bir sinyal:** TwiBot-22 botlarında açıklama 5 kat daha sık boş. Eksik değer doldurulmadan önce "var mı" bayrağı olarak tutulmalı.
-- `withheld` her iki sette tamamen boş → atılır. TwiBot-20'de `pinned_tweet_id` hep boş, `entities` hep dolu: dönüşüm biçimi farkı, karşılaştırmada kullanılmaz.
+- `withheld` tabloda %100 görünüyor ama yuvarlama: TwiBot-22'de az sayıda dolu değer var (temizlikte atılmadı); TwiBot-20'de tamamen boş → atıldı. TwiBot-20'de `pinned_tweet_id` hep boş (atıldı), `entities` hep dolu: dönüşüm biçimi farkı, karşılaştırmada kullanılmaz.
 - TwiBot-20 metin alanları sonda boşluklu ve bayraklar metin (`"True "`): analizde kırpılarak okundu.
 
 ## 3. Kullanıcı özellikleri: bot × insan
@@ -75,7 +75,7 @@ Yalnız toplu sayılar; ham satır yok.
 ![Açılış yılı](img/twibot-eda/3_acilis_yili.png)
 
 - TwiBot-22 botlarının açılışı 2020–2021'de yoğunlaşıyor (bot hesapların %18'i 2021'de açılmış); insanlarda tepe 2009.
-- TwiBot-22'de az sayıda hesabın açılış tarihi 1970 (varsayılan tarih, aslında eksik); hesap yaşı hesabında bunlar NULL'a çevrilmeli.
+- TwiBot-22'de 2 hesabın açılış tarihi 1970 (varsayılan tarih, aslında eksik); temiz katmanda NULL + `tarih_gecersiz`.
 
 **Tek özellik AUC'si (train; 0,5 = bilgi yok)**
 
@@ -157,7 +157,7 @@ TwiBot-20: post 33.488.192 · friend 117.110 · follow 110.869 (kullanıcı → 
 | Ana deney TwiBot-22 resmi split'iyle; eşik val'de; PR-AUC + F1 | Erol |
 | TwiBot-20 yalnız ikincil karşılaştırma; derece özelliği kullanılmaz | Erol |
 | `verified` çapraz platform modelinde kullanılmaz (Reddit/Bluesky karşılığı yok) | Ekip |
-| Eksik alanlar "var mı" bayrağı olarak kalır; `withheld` atılır; 1970 tarihleri NULL | Faruk (veri sözlüğü) |
+| Eksik alanlar "var mı" bayrağı olarak kalır; tamamen boş sütunlar atılır; 1970 tarihleri NULL | ✅ temiz katman ([plan](plans/2026-10-29-twibot-temizlik.md)) |
 | İki veri seti birleştirilmez; ortak hesaplar ayrı işaretlenir | Faruk (veri sözlüğü) |
 
 Sonraki adım: veri sözlüğü (`docs/veri-sozlugu.md`), sonra tweet'lerden URL tablosu ve Co-URL kenarları.

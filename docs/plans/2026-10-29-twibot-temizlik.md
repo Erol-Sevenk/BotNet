@@ -48,4 +48,9 @@ Tweet'ler (yükleme planı 7. adım), ölçekleme/log, sınıf dengesi, yeni spl
 
 ## İlerleme
 - ✅ 2026-10-29 `src/twibot_clean.py` + `notebooks/03_twibot_temizlik.ipynb` yazıldı. Sahte veriyle (bilinen 2 öz döngü, 5 eklenmiş tekrar, 4 kopuk uç, 3 adet 1970 tarihi, `"True "`, `'None '`, boşluklu metinler) tüm sayılar beklenenle tuttu; yeniden çalıştırmada hedefler atlanıyor.
-- ⏳ Colab'da gerçek çalıştırma (Faruk) → `kontrol.json` sayıları → veri sözlüğü.
+- ✅ 2026-10-29 Colab'da gerçek çalıştırma; Drive `İŞLENMİŞ/twibot22_temiz`, `twibot20_temiz`, `twibot_ortak_hesap.parquet`. `kontrol.json` sonuçları:
+  - **Kenarlar temiz:** iki sette de 17 ilişki tipinin hiçbirinde tekrar, öz döngü, kopuk uç (kullanıcı/liste/hashtag) yok; kenar sayıları değişmedi.
+  - **user:** TwiBot-22 1.000.000 satır, atılan sütun yok (`withheld`'de az sayıda dolu değer var); NULL yapılan: description 124.247, url 483.077, location 198, name 92, profile_image_url 69, created_at 2 (1970). TwiBot-20 229.580 satır, atılan `pinned_tweet_id`, `withheld`; NULL yapılan: url 137.948, location 77.626, description 41.756, name 41, profile_image_url 21; `tarih_gecersiz` 96.
+  - **Referans tarih** (en yeni açılış): TwiBot-22 2022-03-14, TwiBot-20 2020-09-05.
+  - **Takip sınırı:** histogram tepesi 4.990–5.009 (TwiBot-22 4.967 + 5.449, sonraki kova 213) → 4.990–5.010 bandı doğru. TwiBot-22 10.466, TwiBot-20 1.533 hesap.
+  - **Takip çifti:** TwiBot-22 `following(x,y) & followers(x,y)` 410.823, `following(x,y) & followers(y,x)` 31.731; TwiBot-20 `friend(x,y) & follow(x,y)` 1.208, ters yön 502. Hangisinin "aynı bilgi", hangisinin "karşılıklı takip" olduğu ilişki yönüne bağlı; TwiBot-22 belgelerinde yön tablosu yalnız resim → veri sözlüğünde makaleden doğrulanacak.
