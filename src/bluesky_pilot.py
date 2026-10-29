@@ -132,7 +132,7 @@ class Store:
                 return
             crypto = bool(CRYPTO_RE.search(rec.get("text") or "")) or any(CRYPTO_RE.search(u) for u in urls)
             author = self.author(did)
-            lang = ",".join(rec.get("langs") or []) or None
+            lang = ",".join(map(str, rec.get("langs") or [])) or None  # nadiren listede sayı geliyor
             self.con.executemany("INSERT OR REPLACE INTO links VALUES (?,?,?,?,?,?,?)",
                                  [(key, u, author, rec.get("createdAt"), p["time"], lang, int(crypto)) for u in urls])
             if crypto:
@@ -205,12 +205,14 @@ def status() -> int:
     now = datetime.now(timezone.utc)
     day_ago = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
     first, last = con.execute("SELECT min(minute), max(minute) FROM minutes").fetchone()
-    covered = one(f"SELECT count(*) FROM minutes WHERE minute >= '{day_ago}'")
+    start = max(first, day_ago)  # pilot 24 saatten kısaysa pencere başlangıçtan itibaren
+    covered = one(f"SELECT count(*) FROM minutes WHERE minute >= '{start}'")
+    window = (now - datetime.fromisoformat(start).replace(tzinfo=timezone.utc)) // timedelta(minutes=1) + 1  # içinde bulunulan dakika dahil
     print(f"Satır {one('SELECT count(*) FROM links'):,} · gönderi {one('SELECT count(DISTINCT post_key) FROM links'):,} · "
           f"yazar {one('SELECT count(DISTINCT author) FROM links'):,}")
     print(f"Kripto satır {one('SELECT count(*) FROM links WHERE crypto = 1'):,} · kripto yazar (DID'li) {one('SELECT count(*) FROM dids'):,}")
     print("Moderasyon işaretli hesap:", dict(con.execute("SELECT status, count(*) FROM moderation GROUP BY 1").fetchall()))
-    print(f"İlk/son olay dakikası: {first} / {last} (UTC) · son 24 saat kapsama %{100 * covered / 1440:.1f}")
+    print(f"İlk/son olay dakikası: {first} / {last} (UTC) · son {window / 60:.1f} saat kapsama %{100 * covered / max(window, 1):.1f}")
     print(f"Veritabanı {DB.stat().st_size / 1e6:.0f} MB")
     return 0
 
