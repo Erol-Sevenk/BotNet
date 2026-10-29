@@ -38,6 +38,10 @@ JETSTREAM = ("wss://jetstream.us-east.bsky.network/xrpc/network.bsky.jetstream.s
              "?collections=app.bsky.feed.post&kinds=commit&kinds=account")
 UA = "veri-madenciligi-research/0.1 (academic; Afyon Kocatepe University)"
 COMMIT_EVERY = 5.0  # sn
+# Geri sararken (geride kalınca) en çok gerçek zamanın 3 katı hızla oku: sınırsız okuma ev hattını dolduruyor
+# (2026-10-29: 4,8 Mbit/s, oyunda ping 140). 3 kat: 24 saatlik açık 12 saatte kapanır, geri sarma penceresinden düşmez.
+REPLAY_SPEED = 3.0
+LIVE_LAG = timedelta(minutes=1)  # bundan az geride = canlı akış, sınır yok
 SELF_DELETED = {"deleted", "deactivated"}
 SKIP_HOSTS = ("bsky.app", "bsky.social", "go.bsky.app")
 CRYPTO_RE = re.compile(
@@ -171,10 +175,19 @@ async def run(until) -> int:
             async with websockets.connect(url, max_size=2**22, user_agent_header=UA, ping_timeout=60) as ws:
                 log(f"bağlandı (cursor {seq or 'canlı'})")
                 backoff, last_commit, last = 2, time.time(), None
+                pace = None  # geri sarma başlangıcı: (monotonic saat, olay zamanı)
                 async for raw in ws:
                     p = json.loads(raw).get("payload") or {}
                     if "seq" not in p:
                         continue
+                    t = datetime.fromisoformat(p["time"][:19]).replace(tzinfo=timezone.utc)
+                    if datetime.now(timezone.utc) - t > LIVE_LAG:
+                        pace = pace or (time.monotonic(), t)
+                        ahead = (t - pace[1]).total_seconds() / REPLAY_SPEED - (time.monotonic() - pace[0])
+                        if ahead > 0:  # okumayı yavaşlatmak TCP üzerinden sunucuyu da yavaşlatır
+                            await asyncio.sleep(ahead)
+                    else:
+                        pace = None
                     try:
                         store.handle(p)
                     except Exception:  # biçimi beklenmedik tek olay toplamayı durdurmasın
