@@ -1,7 +1,7 @@
 # Veri Sözlüğü
 
-**Kapsam (2026-10-29):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf). Henüz yok: tweet'ler, Reddit, Bluesky — hazır oldukça bu belgeye bölüm olarak eklenecek.
-İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları).
+**Kapsam (2026-10-30):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet). Henüz yok: Reddit, Bluesky — hazır oldukça bu belgeye bölüm olarak eklenecek.
+İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları) · [tweet planı](plans/2026-10-29-twibot-tweet.md) (tweet kontrol ve özet sayıları).
 
 > TwiBot verisi ekip içinde kalır (veri sahiplerinin erişim koşulu). Çıktılarda, rapor ve sunumlarda ham satır (kullanıcı adı, açıklama, tweet) yer almaz; yalnız toplu sayılar.
 
@@ -12,7 +12,9 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
 ```
 /content/drive/MyDrive/Botnet -Veri Madenciliği/02_Veri/İŞLENMİŞ/
   twibot22_temiz/   user.parquet · user_features.parquet · label.parquet · list.parquet · hashtag.parquet · edge/ · kontrol.json
+                    tweet/ · tweet_url/ · tweet_kontrol/ · tweet_ozet.json
   twibot20_temiz/   user.parquet · user_features.parquet · label.parquet · edge/ · kontrol.json
+                    tweet/ · tweet_kontrol.json
   twibot_ortak_hesap.parquet
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
@@ -52,7 +54,7 @@ con.sql(f"SELECT relation, count(*) FROM {edge} GROUP BY 1")
 | Önek | Düğüm | Tablo |
 |---|---|---|
 | `u` | kullanıcı | `user.parquet`, `user_features.parquet`, `label.parquet` |
-| `t` | tweet | henüz yok (tweet'ler sonraki adımda) |
+| `t` | tweet | `tweet/`, `tweet_url/` (§4.7–4.8) |
 | `l` | liste | `list.parquet` (yalnız TwiBot-22) |
 | `h` | hashtag | `hashtag.parquet` (yalnız TwiBot-22) |
 
@@ -150,7 +152,7 @@ Resmi split'ler korunur (literatürle karşılaştırılabilirlik). TwiBot-22'de
 | `target_id` | VARCHAR | Hedef düğüm ID'si |
 | `relation` | VARCHAR | İlişki tipi (klasör adından: `edge/relation=<tip>/`) |
 
-Kontrol (temizlik, `kontrol.json`): iki sette de **tekrar eden kenar, öz döngü, kullanıcı/liste/hashtag tablosunda olmayan uç yok**. Tweet uçları henüz kontrol edilemedi (tweet tablosu yok).
+Kontrol (temizlik, `kontrol.json`): iki sette de **tekrar eden kenar, öz döngü, kullanıcı/liste/hashtag tablosunda olmayan uç yok**. `post` kenarı sayısı iki sette de tweet sayısına eşit (TwiBot-22 88.217.457, TwiBot-20 33.488.192); diğer tweet uçları ayrıca kontrol edilmedi.
 
 ### 4.6 `twibot_ortak_hesap.parquet` — iki veri setinde bulunan hesaplar (29.806 satır)
 
@@ -163,6 +165,66 @@ Kontrol (temizlik, `kontrol.json`): iki sette de **tekrar eden kenar, öz döng�
 | `twibot22_degerlendirme` | BOOLEAN | TwiBot-22'de `val` veya `test` split'inde |
 
 Kullanım: TwiBot-20'de eğitip TwiBot-22'de test edersen `WHERE NOT twibot22_degerlendirme` ile bu hesapları eğitimden çıkar (194 etiketli hesap).
+
+### 4.7 `tweet/` — tweet'ler (TwiBot-22 88.217.457 · TwiBot-20 33.488.192 satır)
+
+TwiBot-22'de kaynak dosya başına bölümlü (`tweet/kaynak=tweet_N/data.parquet`, 9 bölüm); TwiBot-20 tek dosya (`tweet/data.parquet`). Çok büyük: Colab'a kopyalamadan Drive'dan **yalnız gereken sütunları** oku (Parquet sütun bazlı okur).
+
+```python
+tweet = f"read_parquet('{T}/tweet/*/*.parquet', hive_partitioning=true)"   # TwiBot-20: '{T}/tweet/data.parquet'
+con.sql(f"SELECT author_id, count(*) FILTER (retweet) FROM {tweet} GROUP BY 1")
+```
+
+| Sütun | Tür | Anlam | TwiBot-20 | Not |
+|---|---|---|---|---|
+| `id` | VARCHAR | Tweet ID'si (`t…`) | ✓ | Anahtar; tekrar yok |
+| `author_id` | VARCHAR | Yazar (`u…`) | ✓ (`post` kenarından) | Hepsi `user.parquet`'te var |
+| `created_at` | TIMESTAMPTZ | Atılma zamanı (UTC) | — | 2006-03-21 → 2022-03-15; okunamayan yok |
+| `text` | VARCHAR | Tweet metni | ✓ | Kişisel veri: çıktıda gösterme. Linkler t.co kısaltması |
+| `lang` | VARCHAR | Dil kodu (Twitter tahmini) | — | |
+| `source` | VARCHAR | Gönderen uygulama | — | |
+| `possibly_sensitive` | BOOLEAN | Hassas içerik işareti | — | |
+| `conversation_id` | VARCHAR | Konuşmanın ilk tweet'i (`t…`) | — | |
+| `in_reply_to_user_id` | VARCHAR | Yanıt verilen hesap (`u…`), değilse NULL | — | |
+| `like_count`, `retweet_count` | BIGINT | Toplama anındaki sayılar | — | Retweet satırlarında orijinal tweet'in sayıları gelebilir (API davranışı); hesap özelliği yaparken `NOT retweet` ile süz |
+| `hashtags` | VARCHAR[] | Hashtag'ler (# olmadan) | — | |
+| `mention_ids` | VARCHAR[] | Bahsedilen hesaplar (`u…`) | — | Kullanıcı adları alınmadı |
+| `urls` | VARCHAR[] | Genişletilmiş linkler (`expanded_url`) | — | Satır satır hali `tweet_url/` |
+| `retweet` | BOOLEAN | Retweet mi | — | Metin "RT @" ile başlıyor veya `retweeted` kenarının kaynağı. %34,3 |
+| `kaynak` | VARCHAR | Kaynak dosya (`tweet_0`…`tweet_8`) | — | Klasör adından (hive) |
+
+Alınmayanlar: `geo`, medya, bahsedilen hesapların kullanıcı adları (gizlilik); tweet'lerin %5–9'unda dolu olan `referenced_tweets`, `context_annotations`, `reply_settings`, `attachments`, `quote_count`, `reply_count` (retweet / yanıt / alıntı bilgisi başka sütunlardan çıkıyor — `retweet`, `in_reply_to_user_id`, `tweet_url.ic_link`).
+
+**TwiBot-20 tweet'lerinde yalnız `id`, `author_id`, `text` var** — zaman ve link alanı yok, Co-URL ve eş zamanlılık kurulamaz.
+
+| | bot | insan |
+|---|---|---|
+| Tweet'i olan hesap (TwiBot-22) | %82,4 | %95,2 |
+| Hesap başına tweet | ~60 | ~99 |
+| Linkli tweet | %30,4 | %30,0 |
+| Retweet | %34,0 | %34,4 |
+| 2022'de atılan tweet payı | %51 | %67 |
+
+### 4.8 `tweet_url/` — tweet × link (yalnız TwiBot-22, 27.273.703 satır)
+
+Bir tweet'teki her link bir satır. Bölümleme `tweet/` ile aynı (`kaynak=tweet_N`).
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `tweet_id`, `author_id`, `created_at`, `retweet` | | `tweet/`'ten kopya (birleştirmeye gerek kalmasın) |
+| `url` | VARCHAR | Genişletilmiş link (ham) |
+| `domain` | VARCHAR | Host: küçük harf, `www.` ve port atılmış |
+| `url_norm` | VARCHAR | Normalize link: şema, `#parça`, `utm_*` parametreleri ve sondaki `/` atılmış; `domain` + yol + kalan sorgu. Bluesky ile aynı kural |
+| `ic_link` | BOOLEAN | twitter.com / x.com linki (alıntı, profil, fotoğraf sayfası). %30,0 |
+| `kisaltici` | BOOLEAN | Bilinen kısaltıcı (bit.ly, ow.ly, buff.ly…; liste `src/twibot_tweets.py` `SHORTENERS`). %15,0. Açılmadı |
+
+- Retweet'ler orijinalin linkini taşır (%12,5 satır) — ortak paylaşım sayarken `NOT retweet`.
+- Kısaltıcı listesinde olmayan marka kısaltıcıları var: `hubs.ly`, `zpr.io`, `nyti.ms`, `etsy.me`, `instagr.am`, `mailchi.mp`.
+
+### 4.9 Kontrol ve özet dosyaları
+
+- `tweet_kontrol/tweet_N.json` (TwiBot-22), `tweet_kontrol.json` (TwiBot-20): dosya başına sayılar (tekrar ID, okunamayan tarih, yazarı olmayan tweet — hepsi 0).
+- `tweet_ozet.json`: bot × insan tweet/link oranları, yıl dağılımı, en çok paylaşılan domain'ler, Co-URL aday sayıları (`python src/twibot_tweets.py ozet`). Yorumu tweet planının ilerleme bölümünde.
 
 ## 5. İlişkiler
 
@@ -221,6 +283,8 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 4. **TwiBot-20'de derece özelliği kullanma:** toplama biçimi gereği ~21 sabit.
 5. **`verified` sızıntıya yakın:** doğrulanmış bot yok; Reddit/Bluesky'da karşılığı yok → çapraz platform modelinde kullanma; TwiBot içi modelde ayrıca raporla.
 6. **TwiBot-20 + TwiBot-22 birleştirilmez:** ortak ve iki sette de etiketli 2.960 hesabın 659'unda etiket çelişkili (TwiBot-20 botlarının %95'i TwiBot-22'de insan). Çapraz deneyde §4.6'daki 194 hesabı çıkar.
+7. **Tweet'ler 2006'dan 2022'ye uzanıyor** (hesapların geçmiş zaman çizelgeleri; %66'sı 2022'de). Eş zamanlı paylaşımda zaman penceresi kullan; botların çizelgesi daha geriye gidiyor (2022 payı bot %51, insan %67) — tweet zamanından türetilen özellikler bu farkı öğrenebilir.
+8. **Co-URL:** aday linklerin (iç link, kısaltıcı, retweet dışı) %94,6'sını tek hesap paylaşmış; ham çiftlerin %82'si >100 hesaplı linklerden. Tek ortak link bot–bot sinyali taşımıyor (1,0×), ≥3 ortak link taşıyor (5,5×). Ayrıntı tweet planında; kenar tanımı ayrı Co-URL planında.
 
 ## 7. Sürüm
 
@@ -229,5 +293,6 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 | Ham → Parquet (`twibot22/`, `twibot20/`) | `src/twibot_to_parquet.py`, `notebooks/01_twibot_parquet.ipynb` | `4c8fc8e` |
 | Temiz katman (`*_temiz/`, `twibot_ortak_hesap.parquet`) | `src/twibot_clean.py`, `notebooks/03_twibot_temizlik.ipynb` | `92f262b` |
 | EDA | `notebooks/02_twibot_eda.ipynb` | `1e5aedf` |
+| Tweet'ler (`tweet/`, `tweet_url/`, `tweet_ozet.json`) | `src/twibot_tweets.py`, `notebooks/04_twibot_tweet.ipynb` | `722df25`, `26f4f4c` |
 
 Sorular ve düzeltmeler: Faruk.
