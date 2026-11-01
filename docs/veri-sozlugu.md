@@ -1,6 +1,6 @@
 # Veri Sözlüğü
 
-**Kapsam (2026-10-30):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet). Henüz yok: Reddit, Bluesky — hazır oldukça bu belgeye bölüm olarak eklenecek.
+**Kapsam (2026-11-01):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet) ve TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım). Henüz yok: Reddit, Bluesky — hazır oldukça bu belgeye bölüm olarak eklenecek.
 İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları) · [tweet planı](plans/2026-10-29-twibot-tweet.md) (tweet kontrol ve özet sayıları).
 
 > TwiBot verisi ekip içinde kalır (veri sahiplerinin erişim koşulu). Çıktılarda, rapor ve sunumlarda ham satır (kullanıcı adı, açıklama, tweet) yer almaz; yalnız toplu sayılar.
@@ -12,7 +12,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
 ```
 /content/drive/MyDrive/Botnet -Veri Madenciliği/02_Veri/İŞLENMİŞ/
   twibot22_temiz/   user.parquet · user_features.parquet · label.parquet · list.parquet · hashtag.parquet · edge/ · kontrol.json
-                    tweet/ · tweet_url/ · tweet_kontrol/ · tweet_ozet.json
+                    tweet/ · tweet_url/ · tweet_kontrol/ · tweet_ozet.json · edge_turetilmis/
   twibot20_temiz/   user.parquet · user_features.parquet · label.parquet · edge/ · kontrol.json
                     tweet/ · tweet_kontrol.json
   twibot_ortak_hesap.parquet
@@ -154,6 +154,8 @@ Resmi split'ler korunur (literatürle karşılaştırılabilirlik). TwiBot-22'de
 
 Kontrol (temizlik, `kontrol.json`): iki sette de **tekrar eden kenar, öz döngü, kullanıcı/liste/hashtag tablosunda olmayan uç yok**. `post` kenarı sayısı iki sette de tweet sayısına eşit (TwiBot-22 88.217.457, TwiBot-20 33.488.192); diğer tweet uçları ayrıca kontrol edilmedi.
 
+Tweet linklerinden türetilen Co-URL ve eş zamanlı paylaşım kenarları ayrı klasörde: §4.10.
+
 ### 4.6 `twibot_ortak_hesap.parquet` — iki veri setinde bulunan hesaplar (29.806 satır)
 
 | Sütun | Tür | Anlam |
@@ -219,12 +221,55 @@ Bir tweet'teki her link bir satır. Bölümleme `tweet/` ile aynı (`kaynak=twee
 | `kisaltici` | BOOLEAN | Bilinen kısaltıcı (bit.ly, ow.ly, buff.ly…; liste `src/twibot_tweets.py` `SHORTENERS`). %15,0. Açılmadı |
 
 - Retweet'ler orijinalin linkini taşır (%12,5 satır) — ortak paylaşım sayarken `NOT retweet`.
-- Kısaltıcı listesinde olmayan marka kısaltıcıları var: `hubs.ly`, `zpr.io`, `nyti.ms`, `etsy.me`, `instagr.am`, `mailchi.mp`.
+- `kisaltici` sütunu şu marka kısaltıcılarını kapsamıyor: `hubs.ly`, `zpr.io`, `nyti.ms`, `etsy.me`, `instagr.am`, `mailchi.mp`. 2026-11-01'de `SHORTENERS`'a eklendiler; tablo yeniden üretilmedi. Kısaltıcıları dışarıda bırakırken `kisaltici OR domain IN (…)` kullan (`src/twibot_co_url.py` böyle yapıyor).
 
 ### 4.9 Kontrol ve özet dosyaları
 
 - `tweet_kontrol/tweet_N.json` (TwiBot-22), `tweet_kontrol.json` (TwiBot-20): dosya başına sayılar (tekrar ID, okunamayan tarih, yazarı olmayan tweet — hepsi 0).
 - `tweet_ozet.json`: bot × insan tweet/link oranları, yıl dağılımı, en çok paylaşılan domain'ler, Co-URL aday sayıları (`python src/twibot_tweets.py ozet`). Yorumu tweet planının ilerleme bölümünde.
+
+### 4.10 `edge_turetilmis/` — Co-URL ve eş zamanlı paylaşım kenarları (yalnız TwiBot-22)
+
+Tweet linklerinden türetilmiş **yönsüz** kullanıcı–kullanıcı kenarları. Orijinal `edge/`'den ayrı klasörde: şemada `weight` var, `edge/*/*` okuyan kod etkilenmiyor. Tanım ve gerekçe: [Co-URL planı](plans/2026-10-30-co-url.md).
+
+```python
+dedge = f"read_parquet('{T}/edge_turetilmis/*/*.parquet', hive_partitioning=true)"
+con.sql(f"SELECT relation, count(*), sum(weight) FROM {dedge} WHERE weight >= 2 GROUP BY 1")
+```
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `source_id`, `target_id` | VARCHAR | Kullanıcı (`u…`). Yönsüz: her çift tek satır, `source_id < target_id` (metin sırası) |
+| `weight` | BIGINT | `co_url`: ortak link sayısı · `es_zamanli`: ilk paylaşımları ≤ 776 sn arayla olan ortak link sayısı |
+| `relation` | VARCHAR | `co_url` · `es_zamanli` (klasör adından) |
+
+| İlişki | Anlam | Kenar |
+|---|---|---|
+| `co_url` | A ve B aynı linki paylaşmış | 2.516.788 |
+| `es_zamanli` | A ve B aynı linki ilk kez ≤ 776 sn (12,9 dk) arayla paylaşmış; `co_url` çiftlerinin alt kümesi | 82.256 |
+
+Nasıl kuruldu (`src/twibot_co_url.py`; sayılar `edge_turetilmis/kontrol.json`):
+- **Aday satırlar:** `tweet_url`'den iç link, kısaltıcı (ek markalar dahil), retweet ve ana sayfa linkleri (`url_norm = domain`) çıkarıldı. 27,27 M satırdan 11,51 M kaldı (%42,2).
+- **Link × hesap:** her hesabın her linki ilk paylaştığı zaman. 8,83 M linkin %94,7'sini tek hesap paylaşmış. Yalnız 2–100 hesabın paylaştığı linkler kullanıldı (464.790 link, 275.906 hesap); 100'den fazla hesaplı 54 link dışarıda.
+- **Koordinasyon aralığı veriden** (CooRnet yaklaşımı): linkin ilk iki hesabının ilk paylaşımları arasındaki sürenin %10'luk dilimi, 776 sn. Bu sürenin çeyrekleri 1,8 saat · 16,3 saat · 6,0 gün.
+- **Ağırlık eşiği uygulanmadı:** tüm çiftler saklandı, eşik modelde seçilir.
+
+Train etiketleriyle değerlendirme (val/test'e bakılmadı):
+
+| Kenar | `weight` ≥ | Kenar | Bot–bot / beklenen | Kapsam bot | Kapsam insan |
+|---|---|---|---|---|---|
+| `co_url` | 1 | 2.516.788 | 1,5× | %13,0 | %31,4 |
+| `co_url` | 2 | 115.189 | 14,8× | %2,1 | %7,1 |
+| `co_url` | 3 | 41.306 | 15,8× | %1,0 | %3,4 |
+| `co_url` | 5 | 16.713 | 10,0× | %0,6 | %1,6 |
+| `es_zamanli` | 1 | 82.256 | 3,8× | %1,8 | %7,3 |
+| `es_zamanli` | 2 | 6.355 | 17,1× | %0,3 | %0,9 |
+| `es_zamanli` | 3 | 3.609 | 11,7× | %0,2 | %0,5 |
+| `es_zamanli` | 5 | 2.120 | 10,0× | %0,1 | %0,3 |
+
+- **Bot–bot / beklenen:** iki ucu train olan çiftlerde bot–bot payı ÷ (bu çiftlere bağlanan train hesaplarında bot payı)².
+- **Kapsam:** en az bir komşusu olan train bot / insan oranı.
+- Satır satır sayılar (train çift, bot–bot çift) Co-URL planının ilerleme bölümünde.
 
 ## 5. İlişkiler
 
@@ -284,7 +329,12 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 5. **`verified` sızıntıya yakın:** doğrulanmış bot yok; Reddit/Bluesky'da karşılığı yok → çapraz platform modelinde kullanma; TwiBot içi modelde ayrıca raporla.
 6. **TwiBot-20 + TwiBot-22 birleştirilmez:** ortak ve iki sette de etiketli 2.960 hesabın 659'unda etiket çelişkili (TwiBot-20 botlarının %95'i TwiBot-22'de insan). Çapraz deneyde §4.6'daki 194 hesabı çıkar.
 7. **Tweet'ler 2006'dan 2022'ye uzanıyor** (hesapların geçmiş zaman çizelgeleri; %66'sı 2022'de). Eş zamanlı paylaşımda zaman penceresi kullan; botların çizelgesi daha geriye gidiyor (2022 payı bot %51, insan %67) — tweet zamanından türetilen özellikler bu farkı öğrenebilir.
-8. **Co-URL:** aday linklerin (iç link, kısaltıcı, retweet dışı) %94,6'sını tek hesap paylaşmış; ham çiftlerin %82'si >100 hesaplı linklerden. Tek ortak link bot–bot sinyali taşımıyor (1,0×), ≥3 ortak link taşıyor (5,5×). Ayrıntı tweet planında; kenar tanımı ayrı Co-URL planında.
+8. **Co-URL ve eş zamanlı kenarlar (§4.10):**
+   - Tek ortak link zayıf sinyal: bot–bot beklenenin 1,5 katı, takip grafiğiyle aynı düzey. Kırılma `weight ≥ 2`'de (~15×), ama bu eşikte train botlarının yalnız %2,1'i bağlı.
+   - Aynı linki 13 dk içinde paylaşmak tek linkte bile 3,8×.
+   - Botlar insanlardan az bağlanıyor; kenarların çoğu insan–insan.
+   - Yüksek eşiklerde bot–bot çift sayısı onlarla (`es_zamanli ≥ 5`: 10), oranlar gürültülü.
+   - Eşiği train/val'de seç, test'e bakma. Tweet özetindeki 5,5× farklı tanımla hesaplandı, bu tabloyla karşılaştırma.
 
 ## 7. Sürüm
 
@@ -294,5 +344,6 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 | Temiz katman (`*_temiz/`, `twibot_ortak_hesap.parquet`) | `src/twibot_clean.py`, `notebooks/03_twibot_temizlik.ipynb` | `92f262b` |
 | EDA | `notebooks/02_twibot_eda.ipynb` | `1e5aedf` |
 | Tweet'ler (`tweet/`, `tweet_url/`, `tweet_ozet.json`) | `src/twibot_tweets.py`, `notebooks/04_twibot_tweet.ipynb` | `722df25`, `26f4f4c` |
+| Türetilmiş kenarlar (`edge_turetilmis/`) | `src/twibot_co_url.py`, `notebooks/05_twibot_co_url.ipynb` | `7c91c28` |
 
 Sorular ve düzeltmeler: Faruk.
