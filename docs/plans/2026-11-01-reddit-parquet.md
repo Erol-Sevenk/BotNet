@@ -1,6 +1,6 @@
 # Plan — Reddit → Parquet (2026-11-01)
 
-**Durum:** Onaylandı (2026-11-01). Colab'da çalışır (karar 9).
+**Durum:** Tamamlandı (2026-11-02; onay 2026-11-01). Colab'da çalışır (karar 9). Sonuçlar ilerleme bölümünde.
 
 ## Amaç
 Reddit ham verisini (Arctic Shift, Nisan–Eylül 2026, 6 subreddit) TwiBot temiz katmanıyla aynı düzende Parquet'e çevirmek: takma kimlikli, sorgulanabilir, Bluesky raporu ve zayıf etiketler için hazır.
@@ -46,4 +46,11 @@ Yanıt grafiği kenarları (`parent_id` ile tek birleştirme; sonra / Erol), zay
 
 ## İlerleme
 - ✅ 2026-11-01 — 1–2. adım: `src/reddit_parquet.py` + `notebooks/06_reddit_parquet.ipynb`. Link normalizasyonu için `twibot_tweets.URL_SQL` → `url_sql()` fonksiyonuna ayrıldı (TwiBot çıktısı eskisiyle birebir aynı, regresyon testi). Sahte veri testi: takma kimlik (büyük/küçük harf), bahis ve profil linki maskeleme, metin durumu, `author` sayıları, link çıkarma (markdown, `&amp;`, `\_`), manifest uyuşmazlığında durma — bağımsız Python hesabıyla aynı. Tuz SQL metnine girmiyor (parametreli değişken). Gerçek veride yerel deneme (0,1 dk): 72 dosya manifestle eşleşti; 74.966 gönderi, 1.075.156 yorum, 181.482 yazar; çakışma 0, maskeden kalan 0. Boş `url`'li 1.773 silinmiş gönderi link tablosundan çıkarıldı (denemede yakalandı).
-- ⏳ Colab çalıştırması (Faruk) → sonuçlar buraya, sözlüğe Reddit bölümü.
+- ✅ 2026-11-02 — Ham veri Drive'da (`HAM/reddit-arcticshift/`, 74 dosya); `PSEUDONYM_SALT` gizli anahtarı eklendi. Colab çalıştırması (0,8 dk), `reddit_temiz/kontrol.json`:
+  - Dosya: 72 kullanıldı, 2 dışarıda (SatoshiStreetBets); manifestte olmayan ve özeti farklı yok.
+  - Gönderi 74.966 (tekrar 0; silinmiş yazar 1.776; metin: dolu 25.522 · boş 13.653 · kaldırıldı 35.607 · silindi 184; bahisli 260).
+  - Yorum 1.075.156 (tekrar 0; silinmiş yazar 100.397; metin: dolu 974.758 · kaldırıldı 96.470 · silindi 3.928; moderatör 18.191; gönderisi veride 1.058.195, üst öğesi veride 1.061.368; bahisli 1.731).
+  - Yazar 181.482 (çakışma 0; `ad_bot_kalibi` 118; iki tabloda 12.677). Maskeden kalan 0.
+  - URL 149.120 satır (gönderi linki 73.193 · gönderi metni 11.727 · yorum 64.200); Reddit içi 101.183; kısaltıcı 295; dış link 26.126 tekil `url_norm`, 6.198 domain, 12.002 yazar.
+  - Sayılar yerel denemeyle birebir aynı. **Tuz doğrulaması:** `author_id`'lerin parmak izi (sıralı birleşimin MD5'i) Colab ve yerelde aynı (`4fae27ee…`) → takma kimlikler Bluesky ile uyumlu.
+- ✅ 2026-11-02 — Veri sözlüğüne §7 Reddit (tablolar, subreddit dağılımı, yanıt kenarı örneği, gizlilik, yenileme), ID önekleri, sürüm satırı (§8).
