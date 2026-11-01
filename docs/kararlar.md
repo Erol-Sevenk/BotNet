@@ -22,3 +22,7 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 8. **Pasif hesaplar:** kullanıcının kendi kararı (`deleted`, `deactivated`) → hesabın tüm satırları silinir. Moderasyon kararı (`takendown`, `throttled` vb.) → satırlar yerelde "kaldırıldı" işaretiyle tutulur, dışarı çıkmaz, raporda yalnız toplu sayı.
    Gerekçe: moderasyonla kaldırılma, Reddit'te göremediğimiz "askıya alındı" sinyalinin karşılığı → zayıf etiketlerin isabetini kontrol etmek için.
+
+## 2026-11-01 — Çalışma ortamı (ekip kararı, Faruk aktardı)
+
+9. **Kodlar olabildiğince Colab'de yazılır ve çalıştırılır;** veri Drive'dan okunur, çıktı Drive'a yazılır. Yerelde kalanlar: sürekli çalışan toplayıcılar (Bluesky, OSINT beslemeleri) ve gizli bilgiler (takma kimlik tuzu, API anahtarları — Colab'da gizli anahtar olarak).

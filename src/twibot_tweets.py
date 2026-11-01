@@ -80,13 +80,13 @@ def place(src: Path, dst: Path) -> None:
     tmp.rename(dst)
 
 
-# Link normalizasyonu (Bluesky pilot planıyla aynı): şema ve #parça atılır, host küçük harf, www. ve port atılır,
-# utm_* parametreleri atılır, sondaki / atılır.
-URL_SQL = f"""
-WITH u AS (
-    SELECT id AS tweet_id, author_id, created_at, retweet, unnest(urls) AS url FROM tweet
-), s AS (
-    SELECT *, regexp_replace(regexp_replace(url, '^[A-Za-z][A-Za-z0-9+.-]*://', ''), '#.*$', '') AS rest FROM u
+def url_sql(src: str, keep: str) -> str:
+    """Link normalizasyonu (Bluesky pilot planıyla aynı): şema ve #parça atılır, host küçük harf, www. ve port atılır,
+    utm_* parametreleri atılır, sondaki / atılır. src: `url` sütunu olan sorgu; çıktı: keep, url, domain, url_norm.
+    reddit_parquet.py de kullanır."""
+    return f"""
+WITH s AS (
+    SELECT *, regexp_replace(regexp_replace(url, '^[A-Za-z][A-Za-z0-9+.-]*://', ''), '#.*$', '') AS rest FROM ({src})
 ), p AS (
     SELECT *, regexp_extract(rest, '^([^/?]*)', 1) AS hostport FROM s
 ), h AS (
@@ -96,11 +96,16 @@ WITH u AS (
                             IF x <> '' AND NOT starts_with(lower(x), 'utm_')], '&') AS query
     FROM p
 )
-SELECT tweet_id, author_id, created_at, retweet, url, domain,
-       domain || path || CASE WHEN query <> '' THEN '?' || query ELSE '' END AS url_norm,
-       domain IN ('twitter.com', 'x.com') OR ends_with(domain, '.twitter.com') AS ic_link,
-       domain IN ({', '.join(f"'{d}'" for d in SHORTENERS)}) AS kisaltici
+SELECT {keep}, url, domain, domain || path || CASE WHEN query <> '' THEN '?' || query ELSE '' END AS url_norm
 FROM h
+"""
+
+
+URL_SQL = f"""
+SELECT *, domain IN ('twitter.com', 'x.com') OR ends_with(domain, '.twitter.com') AS ic_link,
+       domain IN ({', '.join(f"'{d}'" for d in SHORTENERS)}) AS kisaltici
+FROM ({url_sql("SELECT id AS tweet_id, author_id, created_at, retweet, unnest(urls) AS url FROM tweet",
+               "tweet_id, author_id, created_at, retweet")})
 """
 
 
