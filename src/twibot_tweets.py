@@ -48,7 +48,9 @@ EMPTY_IN_SAMPLE = ["attachments", "context_annotations", "referenced_tweets", "r
                    "public_metrics.quote_count", "public_metrics.reply_count"]
 SHORTENERS = ["bit.ly", "t.co", "tinyurl.com", "ow.ly", "buff.ly", "is.gd", "goo.gl", "dlvr.it", "ift.tt", "trib.al",
               "lnkd.in", "fb.me", "j.mp", "bit.do", "shorturl.at", "rebrand.ly", "cutt.ly", "tiny.cc", "amzn.to",
-              "wp.me", "su.pr", "tr.im", "v.gd", "soo.gd", "bl.ink", "t.ly"]
+              "wp.me", "su.pr", "tr.im", "v.gd", "soo.gd", "bl.ink", "t.ly",
+              # 2026-11-01 eklendi (Co-URL planı): mevcut tweet_url'deki kisaltici sütununda yok, twibot_co_url filtreler
+              "hubs.ly", "zpr.io", "nyti.ms", "etsy.me", "instagr.am", "mailchi.mp"]
 
 
 def q(path: Path) -> str:
