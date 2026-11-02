@@ -64,8 +64,10 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Kaynak:** https://github.com/BunsenFeng/TwiBot-20
 
 ### Cresci-2017 ⚠️
-- **Erişim:** Botometer Bot Repository. Koşul ✅: *"provided for academic research only"* ve Twitter içeriği Developer Agreement'ın "Content redistribution" bölümüne tabi.
-- **Ölçek** (ikincil): genuine 3.474 hesap / 8,38M tweet; social spambots #1–#3: 991 / 3.457 / 464 hesap; ayrıca traditional spambots ve fake followers grupları.
+- **Erişim:** Botometer Bot Repository (`cresci-2017.csv.zip`, 466 MB). Koşul ✅: *"provided for academic research only"* ve Twitter içeriği Developer Agreement'ın "Content redistribution" bölümüne tabi. ⚠️ Bu kopyada `genuine_accounts/tweets.csv` yarıda kesik (2,84 M tweet; genuine'ın %31'i tweet'li) → kullanılmıyor.
+- **Tam sürüm** ✅ (2026-11-02): yazara (Stefano Cresci, CNR-IIT) e-posta → cevapta http://mib.projects.iit.cnr.it/dataset.html (şifreli paylaşım; şifre Faruk'un e-postasında, repoya yazılmaz). `datasets_full.csv.zip` 877 MB; yalnız genuine tweet dosyası farklı (8.377.522 tweet, genuine'ın %97,7'si tweet'li), dosya MySQL dökümü (başlıksız). Ayrıntı: [plan](plans/2026-11-02-cresci-tam-veri.md).
+- **Kullanım şartları** (MIB sayfası): bulgularda ilgili makaleye atıf (Cresci ve ark. 2017, WWW '17 Companion, doi 10.1145/3041021.3055135); **veri yeniden dağıtılamaz** → ham zip yalnız Faruk'ta, ekiple yalnız işlenmiş Parquet (`İŞLENMİŞ/cresci17/`) paylaşılır (Faruk kararı 2026-11-02).
+- **Ölçek** ✅: 14.368 hesap — genuine 3.474 / 8,38 M tweet; social spambots #1–#3: 991 / 3.457 / 464; traditional spambots #1–#4: 1.000 / 100 / 403 / 1.128; fake followers 3.351.
 - **Grafik:** Takip (follow) kenarı beklenmiyor; retweet/yanıt ilişkisi tweet alanlarından çıkarılacak. Proje formundaki "takip etkileşimlerini içerir" ifadesi indirmeden sonra doğrulanıp gerekirse düzeltilecek.
 - **Yedekler:** Cresci-2015 (takipçi/takip ilişkisi içerir ⚠️), MGTAB.
 

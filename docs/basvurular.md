@@ -10,6 +10,7 @@ Başvuruları kurumsal (üniversite) e-posta ile yapın.
 | AbuseIPDB hesabı | Faruk Akbayrak | Tamam — anahtar `.env`'de | 22.10.2026 |
 | URLhaus Auth-Key | Faruk Akbayrak | Tamam — anahtar `.env`'de, ilk dump indirildi | 22.10.2026 |
 | OpenPhish Academic | Faruk Akbayrak | Zamanlama kararı (60 gün erişim) | |
+| Cresci-2017 tam sürüm (genuine tweet'leri kesik) | Faruk Akbayrak | Tamam (02.11.2026) — yazar MIB sayfasındaki şifreli paylaşımı verdi; şifre e-postada. Şart: atıf, yeniden dağıtım yok | 02.11.2026 |
 | X Developer (opsiyonel, S1 demo) | Faruk Akbayrak | Hesap + app hazır, Bearer Token `.env`'de (test: 402 credits depleted = token geçerli). Kredi ~10. hafta, harcama limiti 50 $ | 22.10.2026 |
 
 ---

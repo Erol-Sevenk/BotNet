@@ -1,10 +1,15 @@
-"""Cresci-2017 (Botometer Bot Repository) → Parquet (plan: docs/plans/2026-11-02-cresci-17.md).
+"""Cresci-2017 → Parquet (planlar: docs/plans/2026-11-02-cresci-17.md, docs/plans/2026-11-02-cresci-tam-veri.md).
 
-Girdi : cresci-2017.csv.zip (iç içe zip: datasets_full.csv/<grup>.csv.zip → <grup>.csv/users.csv, tweets.csv).
+Girdi : datasets_full.csv.zip (yazarın paylaştığı tam sürüm; ham veri yeniden dağıtılamaz) ya da
+        cresci-2017.csv.zip (Botometer kopyası; genuine tweet dosyası yarıda kesik).
+        İç içe zip: datasets_full.csv/<grup>.csv.zip → <grup>.csv/users.csv, tweets.csv.
         SHA-256 data/raw/MANIFEST.csv ile karşılaştırılır; farklıysa durur.
-Ham veride bilinenler (keşif, planın ilerleme bölümü):
+Ham veride bilinenler (keşif, planların ilerleme bölümü):
   - tweet dosyalarında bozuk UTF-8 baytları → U+FFFD (dosya başına sayılır)
-  - genuine_accounts/tweets.csv dışa aktarımı yarıda kesilmiş (sonunda phpMyAdmin hata satırları; hesapların ~%31'inin tweet'i var)
+  - Botometer kopyasında genuine_accounts/tweets.csv yarıda kesik (phpMyAdmin hata satırları; hesapların ~%31'inin tweet'i var)
+  - tam sürümde genuine_accounts/tweets.csv MySQL dökümü: başlık yok, kaçış '\\', NULL '\\N', geo enlem / boylam iki sütun
+    → sabit sütun listesiyle okunur, '\\N' → 'NULL', enlem / boylam tek `geo` alanı (diğer tweet dosyalarıyla aynı 25 sütun);
+    metindeki satır sonları silinir (phpMyAdmin dökümlerinde de silinmiş; kalırsa insanı ele verir)
   - bayraklar '1' / '' / 'NULL' = doğru / yanlış / bilinmiyor; ID alanlarında '0' = yok
   - traditional_spambots_1'de created_at Java long milisaniye ('…000L'), diğerlerinde Twitter v1.1 biçimi
   CSV'ler önce Python csv ile ayrıştırılıp düzgün biçimde yeniden yazılır (alan sayısı uymayan satır atlanır ve sayılır),
@@ -20,7 +25,7 @@ Ham veride bilinenler (keşif, planın ilerleme bölümü):
 Hata mesajları ham satır içerebileceği için ekrana yalnız sayılar basılır.
 
 Kullanım:
-    python src/cresci_to_parquet.py <cresci-2017.csv.zip> <İŞLENMİŞ klasörü> <yerel çalışma klasörü>
+    python src/cresci_to_parquet.py <datasets_full.csv.zip> <İŞLENMİŞ klasörü> <yerel çalışma klasörü>
 """
 import codecs
 import csv
@@ -40,6 +45,11 @@ MANIFEST = ROOT / "data" / "raw" / "MANIFEST.csv"
 NO_NULL = "__YOK__"  # DuckDB '' değerini NULL yapmasın: '' (yanlış) ile 'NULL' (bilinmiyor) ayrı
 TWITTER_TIME = "%a %b %d %H:%M:%S %z %Y"
 LOCAL_TIME = "%Y-%m-%d %H:%M:%S"
+# tam sürümdeki başlıksız genuine tweets.csv (MySQL dökümü) sütunları; sıra eski başlıkla aynı, geo iki sütun
+MYSQL_TWEET_COLS = ["id", "text", "source", "user_id", "truncated", "in_reply_to_status_id", "in_reply_to_user_id",
+                    "in_reply_to_screen_name", "retweeted_status_id", "geo_lat", "geo_long", "place", "contributors",
+                    "retweet_count", "reply_count", "favorite_count", "favorited", "retweeted", "possibly_sensitive",
+                    "num_hashtags", "num_urls", "num_mentions", "created_at", "timestamp", "crawled_at", "updated"]
 csv.field_size_limit(2**31 - 1)
 
 _bad_bytes = [0]
@@ -83,20 +93,52 @@ def extract(zip_path: Path, work: Path) -> dict:
                         continue
                     out = work / group / name
                     out.parent.mkdir(parents=True, exist_ok=True)
-                    _bad_bytes[0] = n = bad = 0
+                    mysql = is_mysql_dump(inner, j)
+                    _bad_bytes[0] = n = bad = text_lf = 0
                     with inner.open(j) as raw, open(out, "w", encoding="utf-8", newline="") as fout:
-                        reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8", errors="cresci_say", newline=""))
+                        text = io.TextIOWrapper(raw, encoding="utf-8", errors="cresci_say", newline="")
                         writer = csv.writer(fout, quoting=csv.QUOTE_ALL)
-                        head = next(reader)
-                        writer.writerow(head)
+                        if mysql:
+                            reader = csv.reader(text, escapechar="\\", doublequote=False)
+                            head = MYSQL_TWEET_COLS
+                            writer.writerow(head[:9] + ["geo"] + head[11:])
+                        else:
+                            reader = csv.reader(text)
+                            head = next(reader)
+                            writer.writerow(head)
                         for row in reader:
                             if len(row) != len(head):
                                 bad += 1
                                 continue
+                            if mysql:
+                                # phpMyAdmin dökümlerinde (diğer bütün dosyalar) metindeki satır sonları silinmiş;
+                                # burada da silinir, yoksa "satır sonu var mı" insanı ele verir (sızıntı)
+                                tweet = row[1].replace("\r", "").replace("\n", "")
+                                text_lf += tweet != row[1]
+                                # kaçış çözülünce '\N' → 'N'; metin hiç NULL değil, "N" gerçek tweet (eski dökümle doğrulandı)
+                                row = ["NULL" if v == "N" else v for v in row]
+                                row[1] = tweet
+                                geo = "NULL" if row[9] == row[10] == "NULL" else f"{row[9]},{row[10]}"
+                                row = row[:9] + [geo] + row[11:]
                             writer.writerow(row)
                             n += 1
-                    stats[f"{group}/{name}"] = {"satir": n, "alan_sayisi_uymayan": bad, "bozuk_bayt": _bad_bytes[0]}
+                    stats[f"{group}/{name}"] = {"satir": n, "alan_sayisi_uymayan": bad, "bozuk_bayt": _bad_bytes[0],
+                                                "bicim": "mysql_dokumu" if mysql else "csv_baslikli"}
+                    if mysql:
+                        stats[f"{group}/{name}"]["text_satir_sonu_silindi"] = text_lf
     return stats
+
+
+def is_mysql_dump(inner: zipfile.ZipFile, info: zipfile.ZipInfo) -> bool:
+    """Başlıksız MySQL dökümü: ilk alan sayı. Yalnız tweets.csv için sütun listesi biliniyor."""
+    with inner.open(info) as raw:
+        first = raw.readline(4096).decode("utf-8-sig", "replace")
+    field = next(csv.reader([first], escapechar="\\", doublequote=False), [""])[0]
+    if not field.isdigit():
+        return False
+    if Path(info.filename).name != "tweets.csv":
+        raise SystemExit(f"başlıksız bilinmeyen dosya: {info.filename}")
+    return True
 
 
 def read_all(con, work: Path, name: str, table: str) -> None:
