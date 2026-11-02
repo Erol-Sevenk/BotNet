@@ -1,9 +1,9 @@
 # Cresci-2017 EDA Raporu (2026-11-02)
 
 Kaynak: `notebooks/08_cresci_eda.ipynb` (planlar: [plans/2026-11-02-cresci-17.md](plans/2026-11-02-cresci-17.md) 2. adım, [plans/2026-11-02-cresci-tam-veri.md](plans/2026-11-02-cresci-tam-veri.md)), Drive `İŞLENMİŞ/cresci17` Parquet'i (yazarın paylaştığı tam veri). Tüm sayılar `İŞLENMİŞ/eda/cresci/cresci_eda_sonuclar.json`'da; grafikler `docs/img/cresci-eda/`.
-Yalnız toplu sayılar; ham satır yok. Sayılar yerel çalıştırmadan; 7. bölüm (TwiBot çakışması) Colab çalıştırmasını bekliyor.
+Yalnız toplu sayılar; ham satır yok. Sayılar yerel çalıştırmadan; Colab çalıştırması (2026-11-03) 4. bölüm dışında bire bir aynı, 7. bölüm (TwiBot çakışması) yalnız Colab'dan.
 
-## Özet: model için 7 sonuç
+## Özet: model için 8 sonuç
 
 1. **Toplama tarihi etiketi tek başına veriyor.** Her grup ayrı bir dönemde toplanmış: genuine 2015-05, social spambots 2014-04/06, traditional #1 2010-11, traditional #3–#4 2016-03; fake followers'ta toplama tarihi hiç yok. Yalnız `crawled_at` + `updated` ile derinliği 1 olan ağaç **her görevde %100** doğru. Toplama anına göre hesaplanan **hesap yaşı da bu yüzden kirli** → `crawled_at`, `updated` ve bunlardan türeyen özellikler kullanılmaz.
 2. **Eksik değer deseni grubu ele veriyor.** traditional #1'de 13 profil sütunu (`lang`, `default_profile`, renkler…) tamamen boş, social #2'de açıklama / konum / link / saat dilimi %99,6–100 boş, fake followers'ta `crawled_at` yok. Yalnız NULL göstergeleriyle derinlik 3 ağaç: tüm botlar × genuine dengeli doğruluk **0,88**; traditional #1 ve fake followers'ta **1,00**. → NULL göstergeleri özellik yapılmaz; yalnız bütün gruplarda dolu alanlar kullanılır.
@@ -12,6 +12,7 @@ Yalnız toplu sayılar; ham satır yok. Sayılar yerel çalıştırmadan; 7. bö
 5. **İnsanlar ayıramıyor, ağaç ayırıyor.** CrowdFlower etiketleyicileri social #1'i yalnız **%7,8**, social #2'yi **%17,2**, social #3'ü **%51,1** doğru tanımış (traditional %89–94, genuine %84,5) — makalenin bulgusu tekrar üretildi. Aynı hesapları 3 düğümlük ağacın neredeyse kusursuz ayırması, ayrımın içerikten değil toplama izlerinden geldiğini destekliyor (4. ile birlikte okunmalı).
 6. **Tweet alanları gruptan gruba farklı doldurulmuş.** `reply_count` yalnız fake followers'ta sıfır dışı (%8,4); traditional #1'de `retweet_count` / `favorite_count` fiilen hep 0; fake followers ve traditional #1'de retweet ID'si yok. Bozuk bayt (U+FFFD) social #2 tweet'lerinin %1,7'sinde, genuine'da %0,002. Kaynak uygulama: social #3'te %91,7 TweetAdder, social #2'de %88,5 Web Client, genuine'da %41,9 iPhone. → Tweet sayaçları ve U+FFFD özellik yapılmaz; kaynak uygulama gerçek sinyal ama veri setine özgü.
 7. **Hesaplar arası kenar çok seyrek ve grup içinde.** 14.368 hesapta yanıt 1.923, retweet 2.987, bahsetme 4.482 tekil çift. Bunların %96'sından fazlası aynı etiketli, büyük kısmı **aynı grup** içinde (genuine↔genuine, social #1↔social #1); traditional #2–#4 ve fake followers'ta neredeyse hiç kenar yok. Graf, grup üyeliğini kodlar → Cresci'de GNN anlamlı bir test değil; Co-URL de yok (açık link alanı yok).
+8. **TwiBot-22 ile 124 ortak hesap, 20'sinde etiket çelişkisi.** 95'i genuine (TwiBot-22'de 94'ü insan), 29'u Cresci botu; bu 29 botun 19'u TwiBot-22'de **insan** etiketli (traditional #4'te 20'nin 10'u). TwiBot-20 ile 18 ortak hesap, yalnız 2'si etiketli, çelişki yok. → TwiBot-22'de eğitilen model Cresci'de test edilirken ortak hesaplar test kümesinden çıkarılır.
 
 **Öneri (ekip toplantısı):** Cresci-17'nin rolü "ana temel model" yerine **"dış test seti + literatür karşılaştırması"**. Model TwiBot-22'de kurulur; Cresci'de yalnız ortak, bütün gruplarda dolu profil özellikleriyle test edilir ve 4. maddedeki kısayol tablosu yanında verilir. Karar Faruk / ekipte.
 
@@ -83,6 +84,8 @@ Derinlik 3 karar ağacı, 5 katlı tabakalı çapraz doğrulama, dengeli doğrul
 | traditional #4 | 0,998 | 0,99 | 1,00 | 0,87 |
 | fake followers | 1,00 | 1,00 | 1,00 | 1,00 |
 
+Colab çalıştırmasında bazı hücreler ±0,005 farklı (ör. social #3 profil 0,96); ağaçta eşit kazançlı bölmelerin sırası sklearn sürümüne göre değişiyor. Sonuçlar değişmiyor.
+
 Derinlik 1'in ilk bölmesi: profilde 8/9 görevde `favourites_count`, fake followers'ta hesap yaşı (tarihi olmadığı için −1); toplamada `updated` (traditional #3'te `crawled_at`); eksiklikte tüm botlar ve social gruplarında `profile_banner_url`, traditional #1'de renk sütunları, #2'de `location`, #3–#4'te `url`, fake followers'ta `crawled_at`.
 
 ## 5. Tweet davranışı
@@ -119,7 +122,26 @@ Hesap başına 3 güvenilir cevap; CrowdFlower'ın `ground_truth_class`'ı bizim
 
 ## 7. TwiBot-20 / TwiBot-22 ile çakışma
 
-⏳ Colab çalıştırmasından sonra doldurulacak (TwiBot Parquet'i yalnız Drive'da).
+Aynı Twitter ID'si (`u…`) iki veri setinde de varsa, birinde eğitip ötekinde test etmek sızıntı yaratır. Colab çalıştırması (2026-11-03); `twibot_*` sütunları TwiBot'taki etiket.
+
+**TwiBot-22** (124 ortak hesap, Cresci'nin %0,9'u):
+
+| Cresci grubu | Ortak hesap | TwiBot-22 bot | TwiBot-22 insan | Etiket çelişkisi |
+|---|---|---|---|---|
+| genuine | 95 | 1 | 94 | 1 |
+| social #1 | 4 | 0 | 4 | 4 |
+| social #3 | 1 | 0 | 1 | 1 |
+| traditional #1 | 1 | 0 | 1 | 1 |
+| traditional #3 | 2 | 0 | 2 | 2 |
+| traditional #4 | 20 | 10 | 10 | 10 |
+| fake followers | 1 | 0 | 1 | 1 |
+| **toplam** | **124** | **11** | **113** | **20** |
+
+**TwiBot-20** (18 ortak hesap): genuine 14, social #2, social #3, traditional #3, fake followers birer. Yalnız 2'si etiketli (genuine 1 → insan, traditional #3 1 → bot), çelişki yok; geri kalanı TwiBot-20'nin etiketsiz destek hesapları.
+
+- Ortak hesap az; sızıntı etkisi küçük ama sıfır değil → **Cresci dış test kümesinden TwiBot-20/22 ile ortak hesaplar çıkarılır** (en fazla 142; iki TwiBot'ta birden olanlar bir kez sayılır). Temizlik planında kesin sayı verilecek.
+- Cresci botlarının 19 / 29'u TwiBot-22'de insan etiketli. Olası nedenler: 2014–2016 ile 2020–2022 arasında hesabın el değiştirmesi / davranış değişmesi, ya da TwiBot-22 etiketlerinin hatası (TwiBot-22 etiketleri kısmen otomatik). Hangisi olduğu bu veriyle ayırt edilemiyor; iki veri setinin "bot" tanımının aynı olmadığına bir işaret.
+- Genuine hesaplar tutarlı (95'in 94'ü TwiBot-22'de de insan).
 
 ## 8. Kenar potansiyeli
 
