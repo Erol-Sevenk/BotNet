@@ -1,6 +1,6 @@
 # Veri Sözlüğü
 
-**Kapsam (2026-11-02):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım) ve Reddit temiz katmanı (§7). Henüz yok: Bluesky — pilot raporundan sonra eklenecek.
+**Kapsam (2026-11-03):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım), Reddit temiz katmanı (§7) ve Cresci-2017 (§8). Henüz yok: Bluesky — pilot raporundan sonra eklenecek.
 İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları) · [tweet planı](plans/2026-10-29-twibot-tweet.md) (tweet kontrol ve özet sayıları).
 
 > TwiBot verisi ekip içinde kalır (veri sahiplerinin erişim koşulu). Çıktılarda, rapor ve sunumlarda ham satır (kullanıcı adı, açıklama, tweet) yer almaz; yalnız toplu sayılar.
@@ -17,6 +17,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
                     tweet/ · tweet_kontrol.json
   twibot_ortak_hesap.parquet
   reddit_temiz/     post.parquet · comment.parquet · author.parquet · url.parquet · kontrol.json   (§7)
+  cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
 
@@ -54,8 +55,8 @@ con.sql(f"SELECT relation, count(*) FROM {edge} GROUP BY 1")
 
 | Önek | Düğüm | Tablo |
 |---|---|---|
-| `u` | kullanıcı | `user.parquet`, `user_features.parquet`, `label.parquet` |
-| `t` | tweet | `tweet/`, `tweet_url/` (§4.7–4.8) |
+| `u` | kullanıcı | `user.parquet`, `user_features.parquet`, `label.parquet`; Cresci'de de aynı (§8) |
+| `t` | tweet | `tweet/`, `tweet_url/` (§4.7–4.8); Cresci `tweet.parquet` (§8.3) |
 | `l` | liste | `list.parquet` (yalnız TwiBot-22) |
 | `h` | hashtag | `hashtag.parquet` (yalnız TwiBot-22) |
 | `r_` | Reddit yazarı (takma kimlik) | `reddit_temiz/` (§7) |
@@ -433,7 +434,121 @@ con.sql(f"""
 - **Kontrol (`kontrol.json`):** 72 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
 - **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır.
 
-## 8. Sürüm
+## 8. Cresci-2017 — `cresci17/`
+
+Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/3041021.3055135): 9 grup, 14.368 Twitter hesabı, 12,2 M tweet. Yazarın paylaştığı **tam sürüm** (Botometer kopyasında genuine tweet'leri kesikti; [tam veri planı](plans/2026-11-02-cresci-tam-veri.md)). Dönüşüm: `src/cresci_to_parquet.py`, [Cresci planı](plans/2026-11-02-cresci-17.md). Bulgular ve gerekçeler: [Cresci EDA raporu](cresci-eda-raporu.md).
+
+> **Kullanım şartı:** makaleye atıf; ham veri **yeniden dağıtılamaz** → ham zip yalnız Faruk'ta, ekipte yalnız bu Parquet. Ham satır (kullanıcı adı, açıklama, tweet) çıktıya, rapora, sunuma girmez.
+
+> **Rol (karar 2026-11-04 toplantısında):** öneri "dış test seti + literatür karşılaştırması". Etiket toplama izlerinden okunabiliyor (§8.5) — Cresci'de eğitip yüksek skor raporlamadan önce o bölümü oku.
+
+```python
+shutil.copytree(processed / "cresci17", "/content/cresci17", dirs_exist_ok=True)   # tweet.parquet 0,95 GB; diğerleri < 3 MB
+C = "/content/cresci17"
+con.execute(f"CREATE VIEW c_user AS SELECT * FROM '{C}/user.parquet' JOIN '{C}/label.parquet' USING (id)")
+con.sql("SELECT grup, label, count(*) FROM c_user GROUP BY ALL ORDER BY 1")
+```
+
+| Grup | Etiket | Hesap | Tweet | Tweet tarihleri | Toplama (`crawled_at`) | `test_set_1` / `_2` |
+|---|---|---|---|---|---|---|
+| genuine_accounts | human | 3.474 | 8.377.522 | 2007-03 → 2015-05 | 2015-05 | 1.000 / 490 |
+| social_spambots_1 | bot | 991 | 1.610.034 | 2009-03 → 2014-11 | 2014-04 → 06 | 991 / — |
+| social_spambots_2 | bot | 3.457 | 428.542 | 2012-06 → 2014-11 | 2014-05 | — |
+| social_spambots_3 | bot | 464 | 1.418.557 | 2009-03 → 2014-11 | 2014-05 | — / 464 |
+| traditional_spambots_1 | bot | 1.000 | 145.094 | 2007-07 → 2010-11 | 2010-11 | — |
+| traditional_spambots_2 | bot | 100 | — | — | 2014-05 | — |
+| traditional_spambots_3 | bot | 403 | — | — | 2016-03 | — |
+| traditional_spambots_4 | bot | 1.128 | — | — | 2016-03 | — |
+| fake_followers | bot | 3.351 | 196.027 | 2007-12 → 2013-05 | **yok** | — |
+| **Toplam** | %75,8 bot | **14.368** | **12.175.776** | | | |
+
+- Hesapların tweet'li oranı: genuine %97,7, fake followers %95,6, diğer tweet'li gruplar %100. traditional #2–#4'te tweet dosyası yok.
+- `test_set_1` (1.000 genuine + 991 social #1) ve `test_set_2` (490 genuine + 464 social #3) makalenin resmî test kümeleri; `test_set_2`'deki 490 genuine'ın hepsi `test_set_1`'de de var.
+- **ID'ler TwiBot'la aynı biçimde** (`u` + Twitter kullanıcı numarası, `t` + tweet numarası): aynı ID = aynı hesap. TwiBot-22 ile 124, TwiBot-20 ile 18 ortak hesap (§8.5).
+
+### 8.1 `user.parquet` — hesap bilgileri (14.368 satır)
+
+TwiBot `user.parquet`'teki karşılığı olan alanlar aynı adla (`username`, `following_count`, `tweet_count`…). Sayılar toplama anındaki değer. Boş oranı tümü için; grup başına desen çok farklı (§8.5).
+
+| Sütun | Tür | Anlam | Not |
+|---|---|---|---|
+| `id` | VARCHAR | Hesap (`u…`) | Tekrar yok |
+| `created_at` | TIMESTAMPTZ | Hesap açılışı | traditional #1'de ham değer Java milisaniyesi (`…000L`), doğru çevrildi; okunamayan 0 |
+| `username`, `name` | VARCHAR | Kullanıcı adı, görünen ad | Kişisel veri, çıktıda gösterme |
+| `description`, `location`, `url` | VARCHAR | Profil metni, konum, link | Boş %40 / %47 / %75; social #2'de ~%100 boş |
+| `profile_image_url`, `profile_background_image_url` | VARCHAR | Görsel adresleri | |
+| `profile_banner_url` | VARCHAR | Banner | Boş %66 (genuine %9, social #1/#3 ve fake followers %91–98) |
+| `verified` | BOOLEAN | Twitter onayı | Yalnız 11 genuine hesap. Makaledeki "verified genuine" bu değil |
+| `protected`, `geo_enabled` | BOOLEAN | Gizli hesap, konum açık | |
+| `followers_count`, `following_count`, `tweet_count`, `listed_count`, `favourites_count` | BIGINT | Sayaçlar | ⚠️ `favourites_count` tek başına AUC 0,99 (§8.5) |
+| `lang`, `default_profile`, `default_profile_image`, `is_translator`, `profile_use_background_image`, `profile_background_tile`, `profile_*_color` (5 renk) | | Profil ayarları | **traditional #1'de %100 boş** (%7,0'lık boş oranın tamamı bu grup) |
+| `time_zone`, `utc_offset` | VARCHAR, BIGINT | Saat dilimi | Boş %63 |
+| `crawled_at`, `updated` | TIMESTAMP | Toplama ve güncelleme anı (yerel saat) | ⛔ Modelde kullanma (§8.5). `crawled_at` fake followers'ta tamamen boş |
+
+### 8.2 `label.parquet` — etiket (14.368 satır)
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `id` | VARCHAR | Hesap (`u…`) |
+| `label` | VARCHAR | `human` (genuine) · `bot` (diğer 8 grup; fake followers dahil, literatürdeki yaygın kullanım) |
+| `grup` | VARCHAR | Kaynak grup (yukarıdaki tablo). Grup bazında analiz ve leave-one-group-out için |
+| `test_set_1`, `test_set_2` | BOOLEAN | Makalenin test kümeleri |
+
+TwiBot'taki gibi `split` yok; bölme deneye göre yapılır.
+
+### 8.3 `tweet.parquet` — tweet'ler (12.175.776 satır, 0,95 GB)
+
+| Sütun | Tür | Anlam | Not |
+|---|---|---|---|
+| `id`, `author_id` | VARCHAR | Tweet (`t…`), yazar (`u…`) | Yazarı `user.parquet`'te olmayan 0 |
+| `created_at` | TIMESTAMPTZ | Paylaşım zamanı | 2007-03 → 2015-05 (LLM öncesi) |
+| `text` | VARCHAR | Metin | Boş %0,4. Satır sonları silinmiş (eski dökümlerde de yoktu; kalsa genuine'ı ele verirdi) |
+| `source` | VARCHAR | Paylaşım uygulaması (HTML `<a>` etiketiyle) | Güçlü ama veri setine özgü (social #3'te %92 TweetAdder) |
+| `in_reply_to_status_id`, `in_reply_to_user_id` | VARCHAR | Yanıtlanan tweet / hesap | Hedef çoğunlukla veri dışında |
+| `retweeted_status_id` | VARCHAR | Retweet edilen tweet | fake followers ve traditional #1'de yok |
+| `retweet` | BOOLEAN | Retweet mi | `retweeted_status_id` dolu **veya** metin `RT @` ile başlıyor; ID'si olmayan gruplarda tek yol |
+| `retweet_count`, `favorite_count`, `reply_count` | BIGINT | Etkileşim sayaçları | ⛔ Grup başına farklı doldurulmuş: `reply_count` yalnız fake followers'ta sıfır dışı, traditional #1'de retweet/favori fiilen hep 0 |
+| `num_hashtags`, `num_urls`, `num_mentions` | BIGINT | Sayılar | Açık link alanı yok → Co-URL çıkarılamaz |
+| `possibly_sensitive` | BOOLEAN | Hassas içerik | Boş %75 (grup başına %54–100) |
+| `truncated` | BOOLEAN | Kesik tweet | Yalnız traditional #1'de (%0,5) |
+| `konumlu` | BOOLEAN | `geo` veya `place` dolu | Ham konum değeri alınmadı |
+| `grup` | VARCHAR | Yazarın grubu | `label.parquet`'le birleştirmeden süzmek için |
+
+- **Bozuk bayt:** tweet dosyalarındaki geçersiz UTF-8 baytları `U+FFFD` (�) oldu; kurtarılamaz. U+FFFD'li tweet: social #2'de 7.470 (%1,7), social #3'te 1.881, genuine'da 161. ⛔ Özellik yapma.
+- **Retweet hedefi:** fake followers / traditional #1'de retweet edilen hesap yalnız metindeki `RT @kullanıcı`'dan bulunur → `user.parquet.username` ile (küçük harf) eşleştir.
+
+### 8.4 `crowdflower.parquet`, `crowdflower_cevap.parquet` — insan etiketleyiciler
+
+Makalenin kitle kaynaklı deneyi: 4.428 hesap (genuine 1.500, social #1/#2/#3: 500/500/397, traditional #3: 403, traditional #4: 1.128), hesap başına 3 cevap (13.284). Etiketleyici kimliği, IP, şehir, serbest yorum **alınmadı**.
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `crowdflower_id` | VARCHAR | Görev kimliği |
+| `id` | VARCHAR | Hesap (`u…`); 3 hesap `user.parquet`'te yok |
+| `class` | VARCHAR | Etiketleyici kararı (toplu tabloda çoğunluk): `genuine` · `spambot` · `unable` |
+| `class_confidence` / `trust` | DOUBLE | Toplu güven (0,33–1) / cevabın güven puanı |
+| `ground_truth_class` | VARCHAR | Gerçek sınıf: `genuine` · `spambot` |
+| `account_type`, `dataset` | VARCHAR | Grup (`social spambots #1`…) |
+| `trusted_answers` | BIGINT | Güvenilir cevap sayısı (hep 3; yalnız toplu tabloda) |
+
+Doğru tanınma: genuine %84,5, social #1 %7,8, #2 %17,2, #3 %51,1, traditional #3 %93,8, #4 %89,3 — "insanlar sosyal spambot'ları ayıramıyor" bulgusunun karşılaştırma tabanı.
+
+### 8.5 Kullanım uyarıları (ayrıntı: [Cresci EDA raporu](cresci-eda-raporu.md))
+
+1. **Etiket toplama izlerinden okunuyor (kısayol; Hays ve ark. 2023, arXiv 2301.07015).** Her grup ayrı dönemde, ayrı yöntemle toplanmış. Derinlik 3 karar ağacı, dengeli doğruluk, tüm botlar × genuine: toplama tarihi **1,00** · yalnız NULL göstergeleri **0,88** · profil sayaçları **0,98** · `favourites_count` hariç **0,94**. Cresci içi skorlar **üst sınır**; bu tabloyla birlikte raporla.
+2. **Kullanma:** `crawled_at`, `updated` ve bunlardan türeyenler (toplama anına göre hesap yaşı dahil); NULL göstergeleri ("alan boş mu"); tweet etkileşim sayaçları (`retweet_count`, `favorite_count`, `reply_count`); U+FFFD sayısı; `verified`.
+3. **Yalnız bütün gruplarda dolu alanlar:** traditional #1'de 13 profil sütunu, social #2'de açıklama / konum / link / saat dilimi, fake followers'ta `crawled_at` boş. Bir alanı kullanacaksan önce grup başına boş oranına bak (`notebooks/08_cresci_eda.ipynb` 2. bölüm).
+4. **`favourites_count`:** genuine'ın %0,9'unda sıfır, bot gruplarında %36–100. Davranış mı toplama mı ayırt edilemiyor → modeli **ile ve olmadan** iki sürüm raporla.
+5. **TwiBot ile çakışma:** TwiBot-22 ile 124 ortak hesap, 20'sinde etiket çelişkisi (Cresci botlarının 29'undan 19'u TwiBot-22'de insan); TwiBot-20 ile 18 (2'si etiketli, çelişki yok). TwiBot'ta eğitip Cresci'de test ederken ortak hesapları **test kümesinden çıkar** (`twibot22_temiz/user.parquet` ve `twibot20_temiz/user.parquet` ID'leriyle `NOT IN`). Cresci, TwiBot-20 ve TwiBot-22 tek eğitim kümesinde birleştirilmez.
+6. **Graf yok denecek kadar seyrek:** takip kenarı yok; veri içi yanıt 1.923, retweet 2.987, bahsetme 4.482 tekil çift; %96'dan fazlası aynı etiketli, çoğu aynı grup içinde → kenar grup üyeliğini kodlar; Cresci'de GNN / Co-URL anlamlı test değil.
+7. **Dönem:** tweet'ler 2007–2015 (Twitter API v1.1); TwiBot-22 (2022) ile özellik dağılımları farklı. Ortak özelliklerde ölçekten bağımsız dönüşüm (log, oran) tercih et.
+
+### 8.6 Kontrol ve yeniden üretim
+
+- **Kontrol (`kontrol.json`):** zip SHA-256'sı `MANIFEST.csv` ile eşleşti; alan sayısı uymayan satır 0; tekrar ID 0; okunamayan tarih 0; Python `csv` ve DuckDB satır sayıları eşit. Genuine `tweets.csv` MySQL dökümü (`bicim: mysql_dokumu`); 437.586 tweet'in metnindeki satır sonu silindi.
+- **Yeniden üretim:** `notebooks/07_cresci_parquet.ipynb` — **yalnız Faruk** (ham zip `MyDrive/cresci-2017-ham/`, ortak `HAM/`'da değil). EDA: `notebooks/08_cresci_eda.ipynb` (herkes; `İŞLENMİŞ/cresci17` yeter), sonuçlar `İŞLENMİŞ/eda/cresci/cresci_eda_sonuclar.json`.
+
+## 9. Sürüm
 
 | Katman | Üreten | Commit |
 |---|---|---|
@@ -443,5 +558,7 @@ con.sql(f"""
 | Tweet'ler (`tweet/`, `tweet_url/`, `tweet_ozet.json`) | `src/twibot_tweets.py`, `notebooks/04_twibot_tweet.ipynb` | `722df25`, `26f4f4c` |
 | Türetilmiş kenarlar (`edge_turetilmis/`) | `src/twibot_co_url.py`, `notebooks/05_twibot_co_url.ipynb` | `7c91c28` |
 | Reddit temiz katmanı (`reddit_temiz/`) | `src/reddit_parquet.py`, `notebooks/06_reddit_parquet.ipynb` | `0395603` |
+| Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
+| Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
 
 Sorular ve düzeltmeler: Faruk.
