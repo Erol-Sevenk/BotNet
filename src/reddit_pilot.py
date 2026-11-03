@@ -78,14 +78,16 @@ def download(sub: str, kind: str, after: str, before: str) -> None:
             time.sleep(max(0.0, MIN_INTERVAL - (time.time() - last_call)))
             last_call = time.time()
             # Aynı saniyedeki kayıtlar kaçmasın diye imleç 1 sn geriden başlar; tekrarlar id ile elenir.
-            page = get(kind, {"subreddit": sub, "after": cursor - 1, "before": end,
+            # `before` gönderilmez: ay sonunda kayıt az olunca sunucu `before`'lu sorguda hep
+            # "Timeout" veriyor (2026-11-03). Ay sınırı burada uygulanır.
+            page = get(kind, {"subreddit": sub, "after": cursor - 1,
                               "limit": "auto", "sort": "asc", "fields": FIELDS[kind]})
-            fresh = [x for x in page if x["id"] not in seen]
+            fresh = [x for x in page if x["id"] not in seen and int(x["created_utc"]) < end]
             for x in fresh:
                 seen.add(x["id"])
                 f.write(json.dumps(x, ensure_ascii=False) + "\n")
             total += len(fresh)
-            if not fresh:
+            if not fresh or any(int(x["created_utc"]) >= end for x in page):
                 break
             cursor = max(int(x["created_utc"]) for x in page)
             day = datetime.fromtimestamp(cursor, timezone.utc).strftime("%Y-%m-%d %H:%M")
