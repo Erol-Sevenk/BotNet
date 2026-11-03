@@ -342,7 +342,7 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 
 ## 7. Reddit — `reddit_temiz/`
 
-Arctic Shift'ten 6 subreddit, Nisan–Eylül 2026 (toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
+Arctic Shift'ten 6 subreddit, Nisan–Ekim 2026 (aylık yenilenir; son: 2026-11-03, toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
 
 ```python
 R = f"{processed}/reddit_temiz"
@@ -359,47 +359,47 @@ con.sql(f"""
 
 | Subreddit | Gönderi | Yorum |
 |---|---|---|
-| Bitcoin | 17.036 | 321.779 |
-| CryptoCurrency | 26.284 | 212.766 |
-| CryptoMarkets | 7.764 | 50.526 |
-| CryptoMoonShots | 2.342 | 6.111 |
-| pennystocks | 5.991 | 96.738 |
-| stocks | 15.549 | 387.236 |
-| **Toplam** | **74.966** | **1.075.156** |
+| Bitcoin | 19.113 | 373.618 |
+| CryptoCurrency | 28.840 | 229.179 |
+| CryptoMarkets | 8.514 | 54.127 |
+| CryptoMoonShots | 2.678 | 6.803 |
+| pennystocks | 6.416 | 104.469 |
+| stocks | 17.098 | 431.248 |
+| **Toplam** | **82.659** | **1.199.444** |
 
-### 7.1 `post.parquet` — gönderiler (74.966 satır)
+### 7.1 `post.parquet` — gönderiler (82.659 satır)
 
 | Sütun | Tür | Anlam | Not |
 |---|---|---|---|
 | `id` | VARCHAR | Gönderi (`t3_…`) | Yorumların `link_id` / `parent_id` biçimiyle aynı; tekrar yok |
-| `author_id` | VARCHAR | Yazar (`r_…`, takma kimlik) | Silinmiş yazar NULL: 1.776 (%2,4) |
-| `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | 2026-04-01 → 2026-09-30 |
+| `author_id` | VARCHAR | Yazar (`r_…`, takma kimlik) | Silinmiş yazar NULL: 1.883 (%2,3) |
+| `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | 2026-04-01 → 2026-10-31 |
 | `subreddit` | VARCHAR | Subreddit | |
 | `title` | VARCHAR | Başlık | Bahisler maskeli |
 | `selftext` | VARCHAR | Metin | Yalnız `metin_durumu = 'dolu'` ise dolu; bahisler maskeli |
 | `url` | VARCHAR | Gönderinin linki | Metin gönderisinde kendi Reddit adresi; yoksa NULL |
 | `score`, `num_comments` | BIGINT | Puan, yorum sayısı | Toplama anındaki değer |
 | `flair` | VARCHAR | Gönderi etiketi (`link_flair_text`) | Subreddit'e özgü; ~%33 boş |
-| `metin_durumu` | VARCHAR | `dolu` 25.522 · `bos` 13.653 (link gönderisi) · `kaldirildi` 35.607 · `silindi` 184 | ⚠️ Gönderilerin **%47,5'i** moderasyonla kaldırılmış |
-| `mention_ids` | VARCHAR[] | Başlık, metin ve linkte bahsedilen hesaplar (`r_…`) | 260 gönderide |
+| `metin_durumu` | VARCHAR | `dolu` 27.976 · `bos` 14.689 (link gönderisi) · `kaldirildi` 39.801 · `silindi` 193 | ⚠️ Gönderilerin **%48,2'si** moderasyonla kaldırılmış |
+| `mention_ids` | VARCHAR[] | Başlık, metin ve linkte bahsedilen hesaplar (`r_…`) | 297 gönderide |
 
-### 7.2 `comment.parquet` — yorumlar (1.075.156 satır)
+### 7.2 `comment.parquet` — yorumlar (1.199.444 satır)
 
 | Sütun | Tür | Anlam | Not |
 |---|---|---|---|
 | `id` | VARCHAR | Yorum (`t1_…`) | Tekrar yok |
-| `author_id` | VARCHAR | Yazar (`r_…`) | Silinmiş yazar NULL: 100.397 (%9,3) |
+| `author_id` | VARCHAR | Yazar (`r_…`) | Silinmiş yazar NULL: 106.883 (%8,9) |
 | `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | |
 | `subreddit` | VARCHAR | Subreddit | |
-| `link_id` | VARCHAR | Yorumun gönderisi (`t3_…`) | %98,4'ü `post.parquet`'te var |
-| `parent_id` | VARCHAR | Yanıtlanan öğe: gönderi (`t3_…`) veya yorum (`t1_…`) | %98,7'si veride var (gerisi dönem öncesi / başka yerde) |
+| `link_id` | VARCHAR | Yorumun gönderisi (`t3_…`) | %98,6'sı `post.parquet`'te var |
+| `parent_id` | VARCHAR | Yanıtlanan öğe: gönderi (`t3_…`) veya yorum (`t1_…`) | %98,8'i veride var (gerisi dönem öncesi / başka yerde) |
 | `body` | VARCHAR | Metin | Yalnız `metin_durumu = 'dolu'` ise dolu; bahisler maskeli |
 | `score` | BIGINT | Puan | Toplama anındaki değer |
-| `moderator` | BOOLEAN | Moderatör olarak işaretli yorum | 18.191 |
-| `metin_durumu` | VARCHAR | `dolu` 974.758 · `kaldirildi` 96.470 (%9,0) · `silindi` 3.928 | |
-| `mention_ids` | VARCHAR[] | Bahsedilen hesaplar (`r_…`) | 1.731 yorumda |
+| `moderator` | BOOLEAN | Moderatör olarak işaretli yorum | 20.440 |
+| `metin_durumu` | VARCHAR | `dolu` 1.092.576 · `kaldirildi` 102.590 (%8,6) · `silindi` 4.278 | |
+| `mention_ids` | VARCHAR[] | Bahsedilen hesaplar (`r_…`) | 1.932 yorumda |
 
-### 7.3 `author.parquet` — yazarlar (181.482 satır)
+### 7.3 `author.parquet` — yazarlar (199.052 satır)
 
 | Sütun | Tür | Anlam |
 |---|---|---|
@@ -407,31 +407,31 @@ con.sql(f"""
 | `gonderi`, `yorum`, `moderator_yorum` | BIGINT | Sayılar (veri dönemi içinde) |
 | `ilk`, `son` | TIMESTAMPTZ | Veride ilk ve son görülme (hesap yaşı değil) |
 | `subreddit_sayisi` | BIGINT | Paylaştığı farklı subreddit |
-| `ad_bot_kalibi` | BOOLEAN | AutoModerator veya adı "bot" ile biten hesap (118). Veri kaynaklarındaki "kendini bot tanıtan" kontrol grubu |
+| `ad_bot_kalibi` | BOOLEAN | AutoModerator veya adı "bot" ile biten hesap (134). Veri kaynaklarındaki "kendini bot tanıtan" kontrol grubu |
 
-- İki tabloda da görünen yazar: 12.677.
+- İki tabloda da görünen yazar: 13.828.
 - ⚠️ `ad_bot_kalibi` bir etiket sinyali: **modele özellik olarak verme** (döngüsellik kuralı).
 
-### 7.4 `url.parquet` — içerik × link (149.120 satır)
+### 7.4 `url.parquet` — içerik × link (164.812 satır)
 
 | Sütun | Tür | Anlam |
 |---|---|---|
 | `kaynak_id` | VARCHAR | Gönderi (`t3_…`) veya yorum (`t1_…`) |
 | `author_id`, `created_at`, `subreddit` | | Kaynaktan kopya |
-| `kaynak` | VARCHAR | `gonderi_linki` 73.193 · `gonderi_metni` 11.727 · `yorum` 64.200 |
+| `kaynak` | VARCHAR | `gonderi_linki` 80.779 · `gonderi_metni` 13.174 · `yorum` 70.859 |
 | `url` | VARCHAR | Link (markdown `\` ve `&amp;` temizlenmiş, profil linkleri maskeli) |
 | `domain`, `url_norm` | VARCHAR | TwiBot `tweet_url` (§4.8) ve Bluesky ile **aynı normalizasyon** (`twibot_tweets.url_sql`) |
-| `reddit_ici` | BOOLEAN | reddit.com / redd.it / redditmedia.com bağlantısı (101.183; metin gönderilerinin kendi adresi dahil) |
-| `kisaltici` | BOOLEAN | Kısaltıcı (295; `SHORTENERS` listesinin tamamı, ek markalar dahil) |
+| `reddit_ici` | BOOLEAN | reddit.com / redd.it / redditmedia.com bağlantısı (111.765; metin gönderilerinin kendi adresi dahil) |
+| `kisaltici` | BOOLEAN | Kısaltıcı (329; `SHORTENERS` listesinin tamamı, ek markalar dahil) |
 
 - İçerik başına tekil: aynı yorumdaki aynı link bir kez sayılır.
-- Dış link (`NOT reddit_ici`): 26.126 tekil `url_norm`, 6.198 domain, 12.002 yazar.
+- Dış link (`NOT reddit_ici`): 28.735 tekil `url_norm`, 6.702 domain, 13.093 yazar.
 
 ### 7.5 Gizlilik, kontrol ve yeniden üretim
 
 - **Takma kimlik:** `author_id = 'r_' + sha256(tuz + küçük harf ad)` ifadesinin ilk 12 karakteri. Tuz ekipte paylaşılmaz (Faruk'un Colab gizli anahtarı); Bluesky'deki takma kimliklerle aynı tuz. Çakışma 0. `author_fullname` alınmadı.
 - **Bahisler:** `u/ad` ve `reddit.com/u|user/ad` → `[kullanici]` (maskelemeden sonra kalan 0); bahsedilen hesaplar `mention_ids`'te. Metinde başka biçimde geçen adlar olabilir → metin kişisel veri, çıktıda gösterme.
-- **Kontrol (`kontrol.json`):** 72 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
+- **Kontrol (`kontrol.json`):** 84 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
 - **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır.
 
 ## 8. Cresci-2017 — `cresci17/`

@@ -36,3 +36,4 @@
 - 2026-11-03 — 4 Ekim yenilemesi: Arctic Shift ay sonunda kayıt azken `before`'lu sorguda hep "Timeout" verdi (CryptoMarkets yorumları 31 Ekim 23:49 sonrası; aynı sorgu `before`'suz çalışıyor). Düzeltme: `before` gönderilmiyor, ay sınırı istemcide (`created_utc < end`). Eylül SatoshiStreetBets dosyalarıyla denendi: id kümeleri bire bir aynı (71 / 23).
   Ekim: 12 dosya, 131.981 kayıt (gönderi 7.693, yorum 124.288), ay dışı kayıt 0, günlük dağılımda boşluk yok; MANIFEST güncellendi (`verify` OK). Sırada: Drive `HAM/reddit-arcticshift/`'e 12 dosya → 06.
 - ✅ 2026-11-03 — Ekim dosyaları Drive'a yüklendi, 06 Colab'da 86 ham dosyayla çalıştı (Faruk: hatasız).
+  06 kontrolü: 84 dosya (SatoshiStreetBets 2 dosya dışarıda), gönderi 82.659 (+7.693), yorum 1.199.444 (+124.288), yazar 199.052; tekrar ID 0, manifest farkı 0, takma kimlik çakışması 0. Veri sözlüğü §7 güncellendi.
