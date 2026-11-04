@@ -26,3 +26,13 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 ## 2026-11-01 — Çalışma ortamı (ekip kararı, Faruk aktardı)
 
 9. **Kodlar olabildiğince Colab'de yazılır ve çalıştırılır;** veri Drive'dan okunur, çıktı Drive'a yazılır. Yerelde kalanlar: sürekli çalışan toplayıcılar (Bluesky, OSINT beslemeleri) ve gizli bilgiler (takma kimlik tuzu, API anahtarları — Colab'da gizli anahtar olarak).
+
+## 2026-11-04 — Ekip toplantısı
+
+10. **Cresci-17'nin rolü: dış test seti + literatür karşılaştırması** (önceden "temel model"). Model Cresci'de eğitilmez; TwiBot-22'de eğitilen model yeniden eğitilmeden, yalnız bütün gruplarda dolu profil özellikleriyle test edilir; TwiBot-20/22 ile ortak hesaplar test kümesinden çıkarılır. Sonuç, sığ ağaç kısayol tablosuyla birlikte raporlanır.
+    Gerekçe: Cresci'de etiket toplama izlerinden okunabiliyor (toplama tarihi tek başına %100, derinlik-1 profil ağacı 0,97); hesaplar arası kenar seyrek ve grup içi → GNN testi anlamlı değil. Ayrıntı: `docs/cresci-eda-raporu.md`.
+
+## 2026-11-05 — Veri seti rolleri (Faruk onayladı)
+
+11. **TwiBot-20 = geliştirme/prototip + yayımlanmış sonuçlarla karşılaştırma; TwiBot-22 = ana eğitim ve değerlendirme** (resmî split, eşik val'de, F1 + PR-AUC). "Temel model" (baseline) bir veri seti değil, model: TwiBot-22 train'de eğitilen basit profil özellikli model + TwiBot-22 makalesinin yayımlanmış sonuçları. TwiBot-20'de eğitilen model TwiBot-22'de test edilirse TwiBot-20'nin TwiBot-22 val/test'inde de bulunan 194 etiketli hesabı çıkarılır.
+    Gerekçe: karar 10 ile Cresci'nin eğitim rolü kalktı; TwiBot rolleri 2026-10-23 planındaki gibi kalıyor.

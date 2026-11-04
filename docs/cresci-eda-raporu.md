@@ -14,7 +14,7 @@ Yalnız toplu sayılar; ham satır yok. Sayılar yerel çalıştırmadan; Colab 
 7. **Hesaplar arası kenar çok seyrek ve grup içinde.** 14.368 hesapta yanıt 1.923, retweet 2.987, bahsetme 4.482 tekil çift. Bunların %96'sından fazlası aynı etiketli, büyük kısmı **aynı grup** içinde (genuine↔genuine, social #1↔social #1); traditional #2–#4 ve fake followers'ta neredeyse hiç kenar yok. Graf, grup üyeliğini kodlar → Cresci'de GNN anlamlı bir test değil; Co-URL de yok (açık link alanı yok).
 8. **TwiBot-22 ile 124 ortak hesap, 20'sinde etiket çelişkisi.** 95'i genuine (TwiBot-22'de 94'ü insan), 29'u Cresci botu; bu 29 botun 19'u TwiBot-22'de **insan** etiketli (traditional #4'te 20'nin 10'u). TwiBot-20 ile 18 ortak hesap, yalnız 2'si etiketli, çelişki yok. → TwiBot-22'de eğitilen model Cresci'de test edilirken ortak hesaplar test kümesinden çıkarılır.
 
-**Öneri (ekip toplantısı):** Cresci-17'nin rolü "ana temel model" yerine **"dış test seti + literatür karşılaştırması"**. Model TwiBot-22'de kurulur; Cresci'de yalnız ortak, bütün gruplarda dolu profil özellikleriyle test edilir ve 4. maddedeki kısayol tablosu yanında verilir. Karar Faruk / ekipte.
+**Karar (ekip toplantısı 2026-11-04, `kararlar.md` 10):** Cresci-17'nin rolü "ana temel model" yerine **"dış test seti + literatür karşılaştırması"**. Model TwiBot-22'de kurulur; Cresci'de yalnız ortak, bütün gruplarda dolu profil özellikleriyle test edilir ve 4. maddedeki kısayol tablosu yanında verilir.
 
 ## 1. Gruplar, toplama dönemi, test kümeleri
 

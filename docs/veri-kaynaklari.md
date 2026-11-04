@@ -8,9 +8,9 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 
 | Kaynak | Platform | Rol | Etiket | Grafik | Erişim | Maliyet | Durum |
 |---|---|---|---|---|---|---|---|
-| TwiBot-22 | X | Ana değerlendirme | Bot/insan | Var (14 ilişki tipi) | Google grubu `twibot_access` + Drive | 0 $ | ✅ erişim verildi |
-| TwiBot-20 | X | Geliştirme/prototip + yayımlanmış sonuçlarla karşılaştırma | Bot/insan | Var (follower/following) | Google grubu `twibot_access` + Drive | 0 $ | ✅ erişim verildi |
-| Cresci-2017 | X | İkincil eğitim + karşılaştırma | Bot/insan (alt gruplar) | Tweet alanlarından kısmen | Botometer Bot Repository | 0 $ | ⚠️ şema indirince doğrulanacak |
+| TwiBot-22 | X | Ana eğitim + değerlendirme (karar 11) | Bot/insan | Var (14 ilişki tipi) | Google grubu `twibot_access` + Drive | 0 $ | ✅ erişim verildi |
+| TwiBot-20 | X | Geliştirme/prototip + yayımlanmış sonuçlarla karşılaştırma (karar 11) | Bot/insan | Var (follower/following) | Google grubu `twibot_access` + Drive | 0 $ | ✅ erişim verildi |
+| Cresci-2017 | X | Dış test + literatür karşılaştırması (karar 10) | Bot/insan (alt gruplar) | Tweet alanlarından kısmen (seyrek, grup içi) | Yazarın paylaşımı (MIB sayfası) | 0 $ | ✅ tam sürüm işlendi |
 | Arctic Shift | Reddit | Tarihsel kripto/finans verisi | Yok (zayıf etiket türetilecek) | Yanıt ağacından kurulacak | Ücretsiz, anahtarsız | 0 $ | ✅ |
 | Reddit Data API | Reddit | Canlı veri | Yok | Yanıt ağacından | OAuth uygulaması, manuel onay | 0 $ (ticari olmayan) | ❌ reddedildi (22.10.2026) |
 | X API (pay-per-use) | X | Opsiyonel canlı demo | Yok | Pahalı (bkz. §4) | Developer Console, ön ödemeli kredi | bkz. §4 | ✅ fiyatlar |
@@ -63,13 +63,22 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Kurallar:** TwiBot-20 ile TwiBot-22 birleştirilmez (farklı dönem ve etiketleme); her biri kendi split'iyle değerlendirilir. Çapraz deney (20'de eğit → 22'de test) yapılırsa önce kullanıcı ID çakışması kontrol edilir (sızıntı).
 - **Kaynak:** https://github.com/BunsenFeng/TwiBot-20
 
-### Cresci-2017 ⚠️
+### Cresci-2017 ✅
+- **Rol** (karar 10, 2026-11-04): dış test seti + literatür karşılaştırması; Cresci'de eğitim yok. Gerekçe: [Cresci EDA raporu](cresci-eda-raporu.md) (etiket toplama izlerinden okunabiliyor).
 - **Erişim:** Botometer Bot Repository (`cresci-2017.csv.zip`, 466 MB). Koşul ✅: *"provided for academic research only"* ve Twitter içeriği Developer Agreement'ın "Content redistribution" bölümüne tabi. ⚠️ Bu kopyada `genuine_accounts/tweets.csv` yarıda kesik (2,84 M tweet; genuine'ın %31'i tweet'li) → kullanılmıyor.
 - **Tam sürüm** ✅ (2026-11-02): yazara (Stefano Cresci, CNR-IIT) e-posta → cevapta http://mib.projects.iit.cnr.it/dataset.html (şifreli paylaşım; şifre Faruk'un e-postasında, repoya yazılmaz). `datasets_full.csv.zip` 877 MB; yalnız genuine tweet dosyası farklı (8.377.522 tweet, genuine'ın %97,7'si tweet'li), dosya MySQL dökümü (başlıksız). Ayrıntı: [plan](plans/2026-11-02-cresci-tam-veri.md).
 - **Kullanım şartları** (MIB sayfası): bulgularda ilgili makaleye atıf (Cresci ve ark. 2017, WWW '17 Companion, doi 10.1145/3041021.3055135); **veri yeniden dağıtılamaz** → ham zip yalnız Faruk'ta, ekiple yalnız işlenmiş Parquet (`İŞLENMİŞ/cresci17/`) paylaşılır (Faruk kararı 2026-11-02).
 - **Ölçek** ✅: 14.368 hesap — genuine 3.474 / 8,38 M tweet; social spambots #1–#3: 991 / 3.457 / 464; traditional spambots #1–#4: 1.000 / 100 / 403 / 1.128; fake followers 3.351.
+- **Eksik** ⚠️ (MIB sayfasıyla karşılaştırma, 2026-11-05): traditional #2–#4'ün tweet'leri zip'te yok (sayfada 74.957 / 5.794.931 / 133.311); traditional #3 sayfada 433 hesap, zip'te 403. Ayrıntı: veri sözlüğü §8.
 - **Grafik:** Takip (follow) kenarı beklenmiyor; retweet/yanıt ilişkisi tweet alanlarından çıkarılacak. Proje formundaki "takip etkileşimlerini içerir" ifadesi indirmeden sonra doğrulanıp gerekirse düzeltilecek.
-- **Yedekler:** Cresci-2015 (takipçi/takip ilişkisi içerir ⚠️), MGTAB.
+- **Yedekler:** Cresci-2015, MGTAB.
+
+### Cresci-2015 (yedek, indirilmedi)
+- **Kaynak:** Cresci ve ark. 2015, "Fame for sale: efficient detection of fake Twitter followers" (Decision Support Systems 80). MIB sayfasında "Second dataset", SQL ve CSV sürümü; Cresci-17 ile **aynı şartlar** (atıf + yeniden dağıtılamaz) ✅ (sayfa, 2026-11-05).
+- **Gruplar:** TFP ve E13 %100 insan; INT, FSF, TWT %100 sahte takipçi (sayfa). Hesap sayıları makaleye göre TFP 469 · E13 1.481 · INT 1.337 · FSF 1.169 · TWT 845 (toplam 5.301) ⚠️ indirince doğrulanacak.
+- **Cresci-17 ile örtüşme** ⚠️: INT + FSF + TWT = 3.351 = Cresci-17 `fake_followers` → bot tarafı büyük olasılıkla zaten elimizde; yeni olan ~1.950 insan hesabı (E13 İtalyan seçim etiketinden). ID eşleşmesiyle doğrulanacak.
+- **Grafik:** Cresci ailesinde takipçi/takip kenarı olan tek set. TwiBot-22 karşılaştırma tablosunda GNN'ler yalnız Cresci-15, TwiBot-20 ve TwiBot-22'de çalıştırılmış; Cresci-15'te F1 doymuş (GCN 97,2 · GAT 97,6 · BotRGCN 97,3) → modelleri birbirinden ayırmıyor.
+- TwiBot-22 deposu bu setin 4 dosyalı (split'li) işlenmiş kopyasını Drive'da veriyor, ama her setin lisansına uyulmasını şart koşuyor; kullanılırsa kaynak MIB olmalı.
 
 ## 3. Reddit
 

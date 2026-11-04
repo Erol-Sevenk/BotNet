@@ -440,7 +440,7 @@ Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/304102
 
 > **Kullanım şartı:** makaleye atıf; ham veri **yeniden dağıtılamaz** → ham zip yalnız Faruk'ta, ekipte yalnız bu Parquet. Ham satır (kullanıcı adı, açıklama, tweet) çıktıya, rapora, sunuma girmez.
 
-> **Rol (karar 2026-11-04 toplantısında):** öneri "dış test seti + literatür karşılaştırması". Etiket toplama izlerinden okunabiliyor (§8.5) — Cresci'de eğitip yüksek skor raporlamadan önce o bölümü oku.
+> **Rol (karar 10, `kararlar.md`, 2026-11-04):** **dış test seti + literatür karşılaştırması.** Model Cresci'de eğitilmez: TwiBot-22'de eğitilen model burada yeniden eğitilmeden, yalnız bütün gruplarda dolu profil özellikleriyle test edilir; TwiBot-20/22 ile ortak hesaplar test kümesinden çıkarılır. Etiket toplama izlerinden okunabiliyor (§8.5) — Cresci skorunu raporlamadan önce o bölümü oku.
 
 ```python
 shutil.copytree(processed / "cresci17", "/content/cresci17", dirs_exist_ok=True)   # tweet.parquet 0,95 GB; diğerleri < 3 MB
@@ -463,6 +463,7 @@ con.sql("SELECT grup, label, count(*) FROM c_user GROUP BY ALL ORDER BY 1")
 | **Toplam** | %75,8 bot | **14.368** | **12.175.776** | | | |
 
 - Hesapların tweet'li oranı: genuine %97,7, fake followers %95,6, diğer tweet'li gruplar %100. traditional #2–#4'te tweet dosyası yok.
+- **Yayımlanan tabloyla farklar (MIB veri seti sayfası, 2026-11-05):** sayfa traditional #2–#4 için tweet sayısı veriyor (74.957 / 5.794.931 / 133.311), ama paylaşılan zip'te bu üç grubun yalnız `users.csv`'si var. traditional #3 sayfada 433 hesap, zip'te 403. Tweet sayısı social #1'de 1.610.176 → 1.610.034 (−142), social #3'te 1.418.626 → 1.418.557 (−69); genuine, social #2, traditional #1 ve fake followers bire bir aynı. Dış test profil özellikleriyle yapıldığı için etkisi düşük; traditional #2–#4 tweet'li bir deneyde kullanılamaz.
 - `test_set_1` (1.000 genuine + 991 social #1) ve `test_set_2` (490 genuine + 464 social #3) makalenin resmî test kümeleri; `test_set_2`'deki 490 genuine'ın hepsi `test_set_1`'de de var.
 - **ID'ler TwiBot'la aynı biçimde** (`u` + Twitter kullanıcı numarası, `t` + tweet numarası): aynı ID = aynı hesap. TwiBot-22 ile 124, TwiBot-20 ile 18 ortak hesap (§8.5).
 
