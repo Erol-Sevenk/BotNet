@@ -1,6 +1,6 @@
 # Veri Sözlüğü
 
-**Kapsam (2026-11-03):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım), Reddit temiz katmanı (§7), Cresci-2017 (§8) ve Bluesky (§9, 2026-11-06).
+**Kapsam (2026-11-03):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım), Reddit temiz katmanı ve türetilmiş kenarları (§7), Cresci-2017 (§8), Bluesky (§9) ve açılan kısa linkler (§10).
 İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları) · [tweet planı](plans/2026-10-29-twibot-tweet.md) (tweet kontrol ve özet sayıları).
 
 > TwiBot verisi ekip içinde kalır (veri sahiplerinin erişim koşulu). Çıktılarda, rapor ve sunumlarda ham satır (kullanıcı adı, açıklama, tweet) yer almaz; yalnız toplu sayılar.
@@ -17,8 +17,10 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
                     tweet/ · tweet_kontrol.json
   twibot_ortak_hesap.parquet
   reddit_temiz/     post.parquet · comment.parquet · author.parquet · url.parquet · kontrol.json   (§7)
+                    edge_turetilmis/   (§7.6)
   cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
+  kisaltici.parquet   (§10)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
 
@@ -436,6 +438,29 @@ con.sql(f"""
 - **Kontrol (`kontrol.json`):** 84 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
 - **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır.
 
+### 7.6 `edge_turetilmis/` — Reddit kenarları
+
+TwiBot-22 §4.10 ile **aynı şema ve aynı Co-URL kuralları**; Erol'un grafik kodu iki veri setinde değişmeden çalışır. Üretim: `notebooks/09_reddit_kenar.ipynb` (aylık yenilemeden sonra yeniden çalıştır), [plan](plans/2026-11-06-reddit-kenar.md). Sayılar 2026-11-06 (Nisan–Ekim) yerel denemesinden; güncelleri `edge_turetilmis/kontrol.json`.
+
+```python
+redge = f"read_parquet('{R}/edge_turetilmis/*/*.parquet', hive_partitioning=true)"
+con.sql(f"SELECT relation, count(*), sum(weight) FROM {redge} GROUP BY 1")
+```
+
+| İlişki | Yön | Anlam | Kenar | Kapsadığı yazar |
+|---|---|---|---:|---:|
+| `yanit` | yönlü | `source_id` yorum yazdı → yanıtlanan gönderi/yorum `target_id`'nin; `weight` = yanıt sayısı | 864.702 | 175.815 (%88) |
+| `bahis` | yönlü | `source_id` metninde `target_id`'den bahsetti (`mention_ids`) | 1.202 | 1.635 |
+| `co_url` | yönsüz, `source_id < target_id` | aynı linki paylaştılar; `weight` = ortak link | 3.537 | 1.682 (%0,8) |
+| `es_zamanli` | yönsüz | ilk paylaşımları ≤ 335 sn arayla; `co_url` alt kümesi | 87 | 123 |
+| `reddit_bluesky` | `r_…` → `b_…` | aynı linki iki platformda ≤ 24 saat arayla paylaştılar | 1.274 | 79 Reddit yazarı |
+
+- **Co-URL adayları:** Reddit içi link, ana sayfa (`url_norm` = domain) ve açılmamış kısa link dışarıda; açılan kısa linkler hedef `url_norm` ile (§10). Yalnız 2–100 hesabın paylaştığı linkler (`reddit_bluesky`'de iki platformun toplamı). Koordinasyon aralığı veriden (ilk iki hesabın ilk paylaşımı arasındaki sürenin %10'luk dilimi): Reddit'te 335 sn (TwiBot'ta 776).
+- **Ağırlık eşiği uygulanmadı:** tüm çiftler var; eşiği modelde seç. Reddit'te etiket olmadığı için eşik TwiBot-22 val'de seçilir veya altın setle doğrulanır. `kontrol.json` → `kenar`: eşik (1, 2, 3, 5) başına kenar ve kapsanan Reddit yazarı.
+- ⚠️ `co_url` Reddit'te seyrek: dış linklerin %96'sını tek yazar paylaşmış. Ana yapı `yanit`.
+- ⚠️ `reddit_bluesky` şimdilik yalnız ~2,5 günlük ortak dönemden (Bluesky 2026-10-29'dan, Reddit 2026-10-31'e kadar); Aralık başında Kasım verisiyle büyür. Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil.
+- Düğümler: `r_…` → `reddit_temiz/author.parquet`; `b_…` → `bluesky/url_*.parquet` (`author_id`).
+
 ## 8. Cresci-2017 — `cresci17/`
 
 Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/3041021.3055135): 9 grup, 14.368 Twitter hesabı, 12,2 M tweet. Yazarın paylaştığı **tam sürüm** (Botometer kopyasında genuine tweet'leri kesikti; [tam veri planı](plans/2026-11-02-cresci-tam-veri.md)). Dönüşüm: `src/cresci_to_parquet.py`, [Cresci planı](plans/2026-11-02-cresci-17.md). Bulgular ve gerekçeler: [Cresci EDA raporu](cresci-eda-raporu.md).
@@ -599,7 +624,25 @@ con.sql(f"""
 3. **Kısaltıcılar açılmadı:** `kisaltici` satırları başka platformdaki uzun linkle eşleşmez; açılana kadar kenar dışında bırak.
 4. **Gizlilik:** URL'ler kişisel sayfa içerebilir; çıktıda tekil link/hesap gösterme, toplu sayı ver.
 
-## 10. Sürüm
+## 10. Açılan kısa linkler — `kisaltici.parquet`
+
+Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayarında her gün yeni linkler açılır ve dosya Drive'da yenilenir ([plan](plans/2026-11-06-kisaltici-acma.md), `src/resolve_shorteners.py`). **Yalnız kısaltıcı sunucusuna istek atıldı**; hedef site ziyaret edilmedi.
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `url_norm`, `domain` | VARCHAR | Kısa link ve kısaltıcı (§9 `url_norm` ile birleştir) |
+| `hedef_url` | VARCHAR | Kısaltıcının yönlendirdiği adres (kısaltıcı zinciri en çok 5 adım izlendi) |
+| `hedef_domain`, `hedef_url_norm` | VARCHAR | Hedefin normalize hâli (`twibot_tweets.url_sql`) |
+| `adim` | BIGINT | Kısaltıcı adımı (genelde 1) |
+| `durum` | VARCHAR | `acildi` · `olu` (404/410) · `yonlendirme_yok` (ara/ölü sayfa) · `hata` (yeniden denenir) |
+| `http_kodu` | INTEGER | Son yanıtın kodu |
+| `acilma_zamani` | TIMESTAMPTZ | Açıldığı an |
+
+- Kullanım: Co-URL ve OSINT eşleşmesinde `coalesce(hedef_url_norm, url_norm)`. Kenar tabloları (§7.6) bunu kendisi yapıyor.
+- Kısaltıcının kendi uyarı sayfasına yönlenen link (ör. `bitly.com/a/warning`) kendi başına zararlı sinyali.
+- Pilot birikimi (~217 bin link) ilk günlerde açılıyor; tablo büyüdükçe kenarlar yeniden üretilmeli.
+
+## 11. Sürüm
 
 | Katman | Üreten | Commit |
 |---|---|---|
@@ -611,6 +654,8 @@ con.sql(f"""
 | Reddit temiz katmanı (`reddit_temiz/`) | `src/reddit_parquet.py`, `notebooks/06_reddit_parquet.ipynb` | `0395603` |
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
-| Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | bu sürüm |
+| Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
+| Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | bu sürüm |
+| Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | bu sürüm |
 
 Sorular ve düzeltmeler: Faruk.
