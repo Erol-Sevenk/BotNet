@@ -16,8 +16,12 @@ Son işlenen seq veriyle aynı işlemde kaydedilir; kopma ya da yeniden başlatm
 Kullanım:
     python src/bluesky_pilot.py run [bitiş UTC, ör. 2026-11-06T00:00]   # bitiş zamanına gelince çıkar
     python src/bluesky_pilot.py status                                  # günlük kontrol (yalnız sayılar)
+    python src/bluesky_pilot.py profiles   # kripto yazarların profil sayıları (public AppView) → profiles tablosu
+    python src/bluesky_pilot.py report     # pilot raporu sayıları (yalnız toplu) → data/interim/bluesky_pilot_report.json
+    python src/bluesky_pilot.py export     # takma kimlikli tablo → data/raw/bluesky-jetstream/ (Drive HAM'a)
 """
 import asyncio
+import gzip
 import hashlib
 import json
 import re
@@ -230,6 +234,240 @@ def status() -> int:
     return 0
 
 
+# ---------------------------------------------------------------- pilot sonu (plan §3)
+PILOT = ("2026-10-29T15:20", "2026-11-05T16:00")  # toplama penceresi (UTC); sonrası saatlik yeniden başlatma artığı
+PAIR_WINDOW = 24 * 3600  # iki platformda "aynı dönemde" = 24 saat içinde
+REDDIT_DIR = ROOT / "data" / "raw" / "reddit-arcticshift"
+REDDIT_UNTIL = "2026-11-06T00:00"  # Reddit tarafı (plan §2); başı pencereden 24 sa önce
+REPORT = ROOT / "data" / "interim" / "bluesky_pilot_report.json"
+EXPORT = ROOT / "data" / "raw" / "bluesky-jetstream" / "links_2026-10-29_2026-11-05.parquet"
+APPVIEW = "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles"
+# Başarı ölçütünde sayılmayan yaygın domain'ler (alt alan adları dahil)
+COMMON = ("youtube.com", "youtu.be", "x.com", "twitter.com", "google.com", "wikipedia.org", "facebook.com",
+          "instagram.com", "tiktok.com", "reddit.com", "github.com", "linkedin.com", "apple.com", "amazon.com",
+          "t.me", "discord.gg", "discord.com", "imgur.com", "giphy.com", "tenor.com", "spotify.com", "twitch.tv")
+SHORTENERS = ("bit.ly", "is.gd", "tinyurl.com", "t.co", "ow.ly", "buff.ly", "goo.gl", "rb.gy", "cutt.ly", "shorturl.at",
+              "dlvr.it", "tiny.cc", "t.ly", "s.id", "lnkd.in", "trib.al", "shorturl.gg")
+REDDIT_HOSTS = ("reddit.com", "redd.it", "redditmedia.com", "redditstatic.com")
+URL_RE = re.compile(r"https?://[^\s\[\]()<>\"'`|\\]+")
+
+
+def under(h: str, domains) -> bool:
+    return any(h == d or h.endswith("." + d) for d in domains)
+
+
+def norm(url: str):
+    """Plan §3: küçük harf host, www ve utm_* atılır, sondaki / atılır; şema (http/https), port ve #parça da atılır."""
+    try:
+        p = urllib.parse.urlsplit(url.strip().rstrip(".,;:!?*"))
+        h = (p.hostname or "").lower()
+    except ValueError:
+        return None
+    if not h or "." not in h:
+        return None
+    h = h[4:] if h.startswith("www.") else h
+    q = "&".join(kv for kv in p.query.split("&") if kv and not kv.lower().startswith("utm_"))
+    return h + p.path.rstrip("/") + (f"?{q}" if q else "")
+
+
+def epoch(iso: str) -> int:
+    return int(datetime.fromisoformat(iso[:19]).replace(tzinfo=timezone.utc).timestamp())
+
+
+def reddit_shares(lo: int, hi: int) -> dict:
+    """[lo, hi) aralığında Reddit gönderi/yorumlarındaki dış linkler: norm url → paylaşım zamanları."""
+    out = {}
+    for f in sorted(REDDIT_DIR.glob("*.jsonl.gz")):
+        a, b = f.name[:-len(".jsonl.gz")].rsplit("_", 2)[1:]
+        if epoch(b) <= lo or epoch(a) >= hi:
+            continue
+        with gzip.open(f, "rt", encoding="utf-8") as fh:
+            for line in fh:
+                x = json.loads(line)
+                t = int(x["created_utc"])
+                if not lo <= t < hi:
+                    continue
+                text = " ".join(str(x.get(k) or "") for k in ("url", "title", "selftext", "body"))
+                for u in {norm(m) for m in URL_RE.findall(text)} - {None}:
+                    if not under(u.split("/", 1)[0].split("?", 1)[0], REDDIT_HOSTS):
+                        out.setdefault(u, []).append(t)
+    return out
+
+
+def coverage(con, lo: str, hi: str) -> dict:
+    mins = [m for (m,) in con.execute("SELECT minute FROM minutes WHERE minute >= ? AND minute < ? ORDER BY 1", (lo, hi))]
+    total = (epoch(hi) - epoch(lo)) // 60
+    gaps, prev = [], epoch(lo) - 60
+    for m in mins + [hi]:
+        t = epoch(m)
+        if t - prev > 60:
+            gaps.append({"from": datetime.fromtimestamp(prev + 60, timezone.utc).isoformat()[:16],
+                         "minutes": (t - prev) // 60 - 1})
+        prev = t
+    gaps.sort(key=lambda g: -g["minutes"])
+    return {"window_minutes": total, "covered_minutes": len(mins), "coverage_pct": round(100 * len(mins) / total, 2),
+            "gaps": len(gaps), "gap_minutes": sum(g["minutes"] for g in gaps), "longest_gaps": gaps[:5],
+            "events": con.execute("SELECT sum(events) FROM minutes WHERE minute >= ? AND minute < ?", (lo, hi)).fetchone()[0]}
+
+
+def quantiles(xs: list) -> dict:
+    if not xs:
+        return {}
+    xs = sorted(xs)
+    q = lambda p: xs[min(len(xs) - 1, int(p * len(xs)))]
+    return {"n": len(xs), "p10": q(.1), "p25": q(.25), "median": q(.5), "p75": q(.75), "p90": q(.9)}
+
+
+def report() -> int:
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    lo, hi = PILOT
+    res = {"window_utc": PILOT, "coverage": coverage(con, lo, hi)}
+    print("kapsama:", res["coverage"], flush=True)
+
+    reddit = reddit_shares(epoch(lo) - PAIR_WINDOW, epoch(REDDIT_UNTIL))
+    r_hosts = {u.split("/", 1)[0].split("?", 1)[0] for u in reddit}
+    print(f"Reddit: {len(reddit):,} farklı dış link, {len(r_hosts):,} domain", flush=True)
+
+    daily, url_author, b_times, b_hosts, matched_authors = {}, {}, {}, Counter(), set()
+    short = 0
+    rows = con.execute("SELECT url, author, seen, crypto, post_key FROM links WHERE seen >= ? AND seen < ?", (lo, hi))
+    for url, author, seen, crypto, key in rows:
+        d = daily.setdefault(seen[:10], {"rows": 0, "crypto_rows": 0, "posts": set()})
+        d["rows"] += 1
+        d["crypto_rows"] += crypto
+        d["posts"].add(hash(key))
+        u = norm(url)
+        if not u:
+            continue
+        h = u.split("/", 1)[0].split("?", 1)[0]
+        b_hosts[h] += 1
+        short += under(h, SHORTENERS)
+        k, a = hash(u), hash(author)
+        prev = url_author.get(k)
+        url_author[k] = a if prev in (None, a) else -1  # -1: ≥2 farklı hesap
+        if u in reddit:
+            b_times.setdefault(u, []).append(epoch(seen))
+            matched_authors.add(author)
+    res["daily"] = {day: {"rows": d["rows"], "posts": len(d["posts"]), "crypto_rows": d["crypto_rows"]}
+                    for day, d in sorted(daily.items())}
+    n_rows = sum(d["rows"] for d in res["daily"].values())
+    n_posts = sum(d["posts"] for d in res["daily"].values())
+    res["bluesky"] = {
+        "rows": n_rows, "posts": n_posts, "linked_posts_per_event": round(n_posts / res["coverage"]["events"], 4),
+        "crypto_rows": sum(d["crypto_rows"] for d in res["daily"].values()),
+        "distinct_urls": len(url_author), "distinct_domains": len(b_hosts),
+        "urls_shared_by_2plus_accounts": sum(v == -1 for v in url_author.values()),
+        "shortener_rows": short, "top_shorteners": Counter({h: c for h, c in b_hosts.items() if under(h, SHORTENERS)}).most_common(10),
+    }
+    del url_author, daily
+
+    pairs, first_diff = [], []
+    for u, bt in b_times.items():
+        rt = sorted(reddit[u])
+        best = min(abs(b - r) for b in bt for r in rt) if len(bt) * len(rt) < 10**6 else min(abs(min(bt) - r) for r in rt)
+        first_diff.append((min(bt) - rt[0]) / 3600)
+        if best <= PAIR_WINDOW:
+            pairs.append(u)
+    uncommon = [u for u in pairs if not under(u.split("/", 1)[0].split("?", 1)[0], COMMON)]
+    shared_hosts = r_hosts & set(b_hosts)
+    res["cross"] = {
+        "reddit_distinct_urls": len(reddit), "reddit_distinct_domains": len(r_hosts),
+        "exact_url_overlap": len(b_times), "within_24h": len(pairs), "within_24h_uncommon": len(uncommon),
+        "within_24h_uncommon_domains": Counter(u.split("/", 1)[0].split("?", 1)[0] for u in uncommon).most_common(25),
+        "domain_overlap": len(shared_hosts),
+        "domain_overlap_uncommon": len([h for h in shared_hosts if not under(h, COMMON)]),
+        "first_share_diff_hours_bluesky_minus_reddit": quantiles(first_diff),
+        "bluesky_authors_on_matched_urls": len(matched_authors),
+    }
+    res["success"] = {"uncommon_links_24h": len(uncommon), "coverage_pct": res["coverage"]["coverage_pct"],
+                      "passed": len(uncommon) >= 30 and res["coverage"]["coverage_pct"] >= 90}
+
+    one = lambda q, *a: con.execute(q, a).fetchone()[0]
+    res["moderation"] = {
+        "flagged_accounts": dict(con.execute("SELECT status, count(*) FROM moderation GROUP BY 1").fetchall()),
+        "authors_with_links": one("SELECT count(DISTINCT author) FROM links WHERE seen >= ? AND seen < ?", lo, hi),
+        "flagged_authors_with_links": one("SELECT count(DISTINCT l.author) FROM links l JOIN moderation m USING(author) "
+                                          "WHERE l.seen >= ? AND l.seen < ?", lo, hi),
+        "crypto_authors": one("SELECT count(DISTINCT author) FROM links WHERE crypto = 1 AND seen >= ? AND seen < ?", lo, hi),
+        "flagged_crypto_authors": one("SELECT count(DISTINCT l.author) FROM links l JOIN moderation m USING(author) "
+                                      "WHERE l.crypto = 1 AND l.seen >= ? AND l.seen < ?", lo, hi),
+    }
+    if one("SELECT count(*) FROM sqlite_master WHERE name = 'profiles'"):
+        def prof(where: str, authors=None) -> dict:
+            ps = con.execute(f"SELECT author, created, followers, follows, posts FROM profiles {where}").fetchall()
+            if authors is not None:
+                ps = [p for p in ps if p[0] in authors]
+            found = [p for p in ps if p[1]]
+            age = [(epoch(PILOT[1]) - epoch(p[1])) / 86400 for p in found]
+            return {"requested": len(ps), "found": len(found), "age_days": quantiles(age),
+                    "followers": quantiles([p[2] for p in found]), "follows": quantiles([p[3] for p in found]),
+                    "posts": quantiles([p[4] for p in found])}
+        res["profiles"] = {"crypto_authors": prof(""),
+                           "crypto_authors_flagged": prof("WHERE author IN (SELECT author FROM moderation)"),
+                           "crypto_authors_on_matched_urls": prof("", matched_authors)}
+    REPORT.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({k: v for k, v in res.items() if k != "daily"}, ensure_ascii=False, indent=1))
+    print(f"→ {REPORT.relative_to(ROOT)}")
+    return 0
+
+
+def profiles() -> int:
+    """Kripto yazarların (dids tablosu) açılış tarihi ve sayıları; DID yerelde kalır, tabloya takma kimlikle yazılır."""
+    import urllib.request
+
+    con = sqlite3.connect(DB)
+    con.execute("CREATE TABLE IF NOT EXISTS profiles (author TEXT PRIMARY KEY, created TEXT, followers INTEGER, "
+                "follows INTEGER, posts INTEGER, fetched TEXT NOT NULL)")
+    todo = con.execute("SELECT author, did FROM dids WHERE author NOT IN (SELECT author FROM profiles)").fetchall()
+    print(f"{len(todo):,} profil çekilecek", flush=True)
+    now = datetime.now(timezone.utc).isoformat()[:19]
+    for i in range(0, len(todo), 25):
+        batch = dict((did, a) for a, did in todo[i:i + 25])
+        qs = urllib.parse.urlencode([("actors", d) for d in batch])
+        req = urllib.request.Request(f"{APPVIEW}?{qs}", headers={"User-Agent": UA})
+        for attempt in range(5):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    got = {p["did"]: p for p in json.load(r).get("profiles", [])}
+                break
+            except OSError as e:
+                print(f"  hata ({e}), yeniden deneniyor", flush=True)
+                time.sleep(2 ** attempt * 5)
+        else:
+            print("  vazgeçildi; tekrar çalıştırınca kaldığı yerden sürer")
+            return 1
+        rows = []
+        for did, a in batch.items():  # bulunamayan (silinmiş/askıda) hesap: created NULL
+            p = got.get(did) or {}
+            rows.append((a, p.get("createdAt"), p.get("followersCount"), p.get("followsCount"), p.get("postsCount"), now))
+        con.executemany("INSERT OR REPLACE INTO profiles VALUES (?,?,?,?,?,?)", rows)
+        con.commit()
+        if i // 25 % 40 == 0:
+            print(f"  {i + len(batch):,}/{len(todo):,}", flush=True)
+        time.sleep(1.0)
+    print("tamam")
+    return 0
+
+
+def export() -> int:
+    """Pilot penceresindeki takma kimlikli satırlar → Parquet. Karar 8: moderasyon işaretli hesapların satırları
+    dışarı çıkmaz; dids ve profiles tabloları da yerelde kalır."""
+    import duckdb
+    import pandas as pd
+
+    con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
+    df = pd.read_sql("SELECT post_key, url, author, posted, seen, lang, crypto FROM links WHERE seen >= ? AND seen < ? "
+                     "AND author NOT IN (SELECT author FROM moderation)", con, params=PILOT)
+    df["crypto"] = df["crypto"].astype(bool)
+    EXPORT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = EXPORT.with_suffix(".tmp")
+    duckdb.sql(f"COPY (SELECT * FROM df ORDER BY seen) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+    tmp.replace(EXPORT)
+    print(f"{len(df):,} satır, {df['author'].nunique():,} yazar → {EXPORT.relative_to(ROOT)} "
+          f"({EXPORT.stat().st_size / 1e6:.0f} MB)")
+    return 0
+
+
 def main() -> int:
     if sys.stdout:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -239,6 +477,8 @@ def main() -> int:
         return asyncio.run(run(until))
     if cmd == "status":
         return status()
+    if cmd in ("report", "profiles", "export"):
+        return {"report": report, "profiles": profiles, "export": export}[cmd]()
     print(__doc__)
     return 2
 
