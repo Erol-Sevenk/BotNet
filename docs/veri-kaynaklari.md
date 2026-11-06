@@ -18,6 +18,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 | AbuseIPDB | OSINT | IP itibarı | — | — | Ücretsiz hesap | 0 $ | ✅ |
 | URLhaus / OpenPhish / PhishTank | OSINT | Etiketli zararlı URL (doğruluk verisi) | Zararlı URL | — | Ücretsiz feed | 0 $ | ⚠️ |
 | SNAP soc-RedditHyperlinks | Reddit | Opsiyonel topluluk tespiti benchmark'ı | Yok | Subreddit→subreddit | Doğrudan indirme | 0 $ | — |
+| Bluesky Jetstream | Bluesky | Platformlar arası Co-URL kenarı (karar 2, 6) — pilot | Yok (moderasyon işareti yan sinyal) | Ortak link (Co-URL) | Herkese açık, anahtarsız | 0 $ | ✅ pilot bitti (bkz. §7) |
 
 ## 2. X (Twitter) Veri Setleri
 
@@ -177,3 +178,24 @@ Varsayım: her 2 posttan 1'i farklı yazar (benzersiz yazar oranı 0,5).
 - TwiBot verisi ortak klasörde `02_Veri/HAM/` altında (bkz. §2 Erişim); MANIFEST'i `HAM/MANIFEST.csv` (SHA-256 yerine Drive md5).
 - API anahtarları `.env` dosyasında; Drive'a ve git'e girmez.
 - Reddit kullanıcı adları işlenmiş veride takma adlaştırılır (KVKK).
+
+## 7. Bluesky (pilot) ✅
+
+Plan: [plans/2026-10-29-bluesky-pilot.md](plans/2026-10-29-bluesky-pilot.md) · Rapor: [bluesky-pilot-raporu.md](bluesky-pilot-raporu.md) · Kod: `src/bluesky_pilot.py`
+
+### Erişim
+- **Jetstream v2** (`wss://jetstream.us-east.bsky.network`): AT Protocol firehose'unun JSON hâli; herkese açık, hesap ve anahtar gerekmez. Yalnız `app.bsky.feed.post` commit'leri + hesap olayları dinlendi.
+- `cursor=<seq>` ile kopmadan sonra boşluksuz devam; geri sarma penceresi ≥24 saat (72 saatte okunamadı).
+- Trafik ~5 GB/gün (filtre sunucuda değil, istemcide). Geri sararken hız gerçek zamanın 3 katıyla sınırlı (ev hattını doldurmasın).
+- Profil sayıları: public AppView `app.bsky.actor.getProfiles` (anahtarsız, 25 hesap/istek, 1 istek/sn), yalnız kripto bayraklı yazarlar.
+- Toplama penceresi: **2026-10-29 15:20 – 2026-11-05 16:00 UTC**, Faruk'un bilgisayarında Görev Zamanlayıcı ile (görev bitişte devre dışı bırakıldı).
+
+### Saklanan alanlar
+- `links` (yalnız linkli gönderiler): `post_key` (DID/rkey'in tuzlu hash'i), `url`, `author` (`b_…`, Reddit'teki tuzla aynı takma kimlik), `posted` (istemci saati), `seen` (Jetstream zamanı), `lang`, `crypto` (bayrak). **Gönderi metni saklanmaz.**
+- Yerelde kalanlar: `dids` (yalnız kripto yazarların gerçek DID'i), `profiles` (takma kimlikle profil sayıları), `moderation` (moderasyon işaretli hesaplar), `minutes` (kapsama ölçümü). Veritabanı `data/interim/bluesky.sqlite` (~2,2 GB), git'e ve Drive'a girmez.
+- Drive `HAM/bluesky-jetstream/links_2026-10-29_2026-11-05.parquet`: pilot penceresindeki `links` satırları, **moderasyon işaretli hesapların satırları hariç** (karar 8). MANIFEST'te.
+
+### Kurallara uyum
+- Silinen gönderi → satırları silindi; `deleted`/`deactivated` hesap → tüm satırları silindi (kullanıcının kendi kararı); moderasyon → yerelde işaret, dışarıda yalnız toplu sayı (karar 8).
+- Kimlik: DID ve kullanıcı adı ortak veriye girmez; raporlarda yalnız toplu sayılar, tekil hesap/gönderi örneği yok.
+- Bluesky geliştirici yönergeleri (firehose verisinde silmelere uyma, kullanıcıyı yeniden tanımlamama) → yukarıdaki iki madde. Sürekli toplamaya geçilirse aynı kurallar geçerli.
