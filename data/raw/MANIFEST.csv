@@ -1,5 +1,4 @@
 path,bytes,sha256,source,downloaded
-bluesky-jetstream/links_2026-10-29_2026-11-05.parquet,324780606,6b41268729a6cdd977b60a57eb18315d9cbe7438607164ac74f938433deb8454,wss://jetstream.us-east.bsky.network (Jetstream v2; src/bluesky_pilot.py export),2026-11-06
 cresci-2017/cresci-2017.csv.zip,465601189,f80ad99dce3be884c88f1e544a7ff418b8220b444f2ecff26f7dc84317f11c3e,https://botometer.osome.iu.edu/bot-repository/datasets/cresci-2017/cresci-2017.csv.zip,2026-10-22
 cresci-2017/datasets_full.csv.zip,877405477,59a829644039fc09ee05caeeb46e0d740c0a5132d2fe0d4ee5fc12c1ff84cda6,http://mib.projects.iit.cnr.it/dataset.html,2026-11-02
 openphish/feed_2026-10-22.txt,14600,7f1d3bd7ed0cdbcf240538578b4c73314b145cca9167a15fef48c23f1c21d693,https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt,2026-10-22

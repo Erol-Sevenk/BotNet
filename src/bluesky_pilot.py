@@ -18,7 +18,8 @@ Kullanım:
     python src/bluesky_pilot.py status                                  # günlük kontrol (yalnız sayılar)
     python src/bluesky_pilot.py profiles   # kripto yazarların profil sayıları (public AppView) → profiles tablosu
     python src/bluesky_pilot.py report     # pilot raporu sayıları (yalnız toplu) → data/interim/bluesky_pilot_report.json
-    python src/bluesky_pilot.py export     # takma kimlikli tablo → data/raw/bluesky-jetstream/ (Drive HAM'a)
+    python src/bluesky_pilot.py export [başlangıç bitiş UTC]   # takma kimlikli tablo → data/processed/bluesky/
+                                                               # (Drive İŞLENMİŞ/bluesky/'e; varsayılan pilot penceresi)
 """
 import asyncio
 import gzip
@@ -170,6 +171,10 @@ async def run(until) -> int:
     import websockets
 
     store = Store()
+    last_minute = store.con.execute("SELECT max(minute) FROM minutes").fetchone()[0]
+    if until and last_minute and last_minute >= until:  # saatlik tetikleyici bitişten sonra pencere dışı satır eklemesin
+        log(f"bitiş zamanı ({until}) geçilmiş, bağlanmadan çıkılıyor")
+        return 0
     backoff = 2
     while True:
         seq = store.cursor()
@@ -240,7 +245,7 @@ PAIR_WINDOW = 24 * 3600  # iki platformda "aynı dönemde" = 24 saat içinde
 REDDIT_DIR = ROOT / "data" / "raw" / "reddit-arcticshift"
 REDDIT_UNTIL = "2026-11-06T00:00"  # Reddit tarafı (plan §2); başı pencereden 24 sa önce
 REPORT = ROOT / "data" / "interim" / "bluesky_pilot_report.json"
-EXPORT = ROOT / "data" / "raw" / "bluesky-jetstream" / "links_2026-10-29_2026-11-05.parquet"
+EXPORT_DIR = ROOT / "data" / "processed" / "bluesky"  # Drive İŞLENMİŞ/bluesky/ (Colab'da yeniden üretilemez: kaynak yerel)
 APPVIEW = "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles"
 # Başarı ölçütünde sayılmayan yaygın domain'ler (alt alan adları dahil)
 COMMON = ("youtube.com", "youtu.be", "x.com", "twitter.com", "google.com", "wikipedia.org", "facebook.com",
@@ -455,22 +460,37 @@ def profiles() -> int:
     return 0
 
 
-def export() -> int:
-    """Pilot penceresindeki takma kimlikli satırlar → Parquet. Karar 8: moderasyon işaretli hesapların satırları
-    dışarı çıkmaz; dids ve profiles tabloları da yerelde kalır."""
+def export(lo: str = PILOT[0], hi: str = PILOT[1]) -> int:
+    """[lo, hi) penceresindeki takma kimlikli satırlar → İŞLENMİŞ/bluesky/url_<lo>_<hi>.parquet (veri sözlüğü §9).
+    Link sütunları Reddit url.parquet ve TwiBot tweet_url ile aynı kuralla (twibot_tweets.url_sql).
+    Karar 8: moderasyon işaretli hesapların satırları dışarı çıkmaz; dids ve profiles tabloları yerelde kalır."""
     import duckdb
     import pandas as pd
 
+    sys.path.insert(0, str(ROOT / "src"))
+    from twibot_tweets import url_sql
+
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
     df = pd.read_sql("SELECT post_key, url, author, posted, seen, lang, crypto FROM links WHERE seen >= ? AND seen < ? "
-                     "AND author NOT IN (SELECT author FROM moderation)", con, params=PILOT)
-    df["crypto"] = df["crypto"].astype(bool)
-    EXPORT.parent.mkdir(parents=True, exist_ok=True)
-    tmp = EXPORT.with_suffix(".tmp")
-    duckdb.sql(f"COPY (SELECT * FROM df ORDER BY seen) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
-    tmp.replace(EXPORT)
-    print(f"{len(df):,} satır, {df['author'].nunique():,} yazar → {EXPORT.relative_to(ROOT)} "
-          f"({EXPORT.stat().st_size / 1e6:.0f} MB)")
+                     "AND author NOT IN (SELECT author FROM moderation)", con, params=(lo, hi))
+    shorteners = ", ".join(f"'{d}'" for d in SHORTENERS)
+    out = EXPORT_DIR / f"url_{lo[:10]}_{hi[:10]}.parquet"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    db = duckdb.connect()
+    db.execute("SET TimeZone = 'UTC'")
+    db.register("df", df)
+    db.execute(f"""COPY (
+        SELECT post_key AS post_id, author AS author_id, seen::TIMESTAMPTZ AS created_at,
+               try_cast(posted AS TIMESTAMPTZ) AS posted_at, lang, crypto::BOOLEAN AS crypto,
+               url, domain, url_norm, domain IN ({shorteners}) AS kisaltici
+        FROM ({url_sql("SELECT * FROM df", "post_key, author, seen, posted, lang, crypto")})
+        ORDER BY created_at
+    ) TO '{tmp.as_posix()}' (FORMAT parquet, COMPRESSION zstd)""")
+    tmp.replace(out)
+    n, authors, short = db.execute(f"SELECT count(*), count(DISTINCT author_id), sum(kisaltici::INT) "
+                                   f"FROM '{out.as_posix()}'").fetchone()
+    print(f"{n:,} satır, {authors:,} yazar, kısaltıcı {short:,} → {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.0f} MB)")
     return 0
 
 
@@ -483,8 +503,10 @@ def main() -> int:
         return asyncio.run(run(until))
     if cmd == "status":
         return status()
-    if cmd in ("report", "profiles", "export"):
-        return {"report": report, "profiles": profiles, "export": export}[cmd]()
+    if cmd == "export":
+        return export(*sys.argv[2:4])
+    if cmd in ("report", "profiles"):
+        return {"report": report, "profiles": profiles}[cmd]()
     print(__doc__)
     return 2
 

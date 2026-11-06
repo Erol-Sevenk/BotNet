@@ -1,6 +1,6 @@
 # Veri Sözlüğü
 
-**Kapsam (2026-11-03):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım), Reddit temiz katmanı (§7) ve Cresci-2017 (§8). Henüz yok: Bluesky — pilot raporundan sonra eklenecek.
+**Kapsam (2026-11-03):** TwiBot-22 ve TwiBot-20 temiz katmanı (kullanıcı, etiket, graf, tweet), TwiBot-22 türetilmiş kenarları (Co-URL, eş zamanlı paylaşım), Reddit temiz katmanı (§7), Cresci-2017 (§8) ve Bluesky (§9, 2026-11-06).
 İlgili belgeler: [EDA raporu](twibot-eda-raporu.md) (bulgular ve gerekçeler) · [veri kaynakları](veri-kaynaklari.md) (erişim, lisans) · [temizlik planı](plans/2026-10-29-twibot-temizlik.md) (kontrol sonuçları) · [tweet planı](plans/2026-10-29-twibot-tweet.md) (tweet kontrol ve özet sayıları).
 
 > TwiBot verisi ekip içinde kalır (veri sahiplerinin erişim koşulu). Çıktılarda, rapor ve sunumlarda ham satır (kullanıcı adı, açıklama, tweet) yer almaz; yalnız toplu sayılar.
@@ -18,6 +18,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   twibot_ortak_hesap.parquet
   reddit_temiz/     post.parquet · comment.parquet · author.parquet · url.parquet · kontrol.json   (§7)
   cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
+  bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
 
@@ -61,6 +62,7 @@ con.sql(f"SELECT relation, count(*) FROM {edge} GROUP BY 1")
 | `h` | hashtag | `hashtag.parquet` (yalnız TwiBot-22) |
 | `r_` | Reddit yazarı (takma kimlik) | `reddit_temiz/` (§7) |
 | `t3_`, `t1_` | Reddit gönderisi, yorumu (Reddit'in kendi önekleri) | `reddit_temiz/` (§7) |
+| `b_` | Bluesky yazarı (takma kimlik) | `bluesky/` (§9) |
 
 - ID metin (`VARCHAR`), öneki dahil: `u` + Twitter kullanıcı numarası. Her ilişkinin kaynak ve hedef tipi tek ve sabit (§5).
 - İki veri setinde aynı ID = aynı Twitter hesabı (29.806 ortak hesap, §4.6).
@@ -549,7 +551,55 @@ Doğru tanınma: genuine %84,5, social #1 %7,8, #2 %17,2, #3 %51,1, traditional 
 - **Kontrol (`kontrol.json`):** zip SHA-256'sı `MANIFEST.csv` ile eşleşti; alan sayısı uymayan satır 0; tekrar ID 0; okunamayan tarih 0; Python `csv` ve DuckDB satır sayıları eşit. Genuine `tweets.csv` MySQL dökümü (`bicim: mysql_dokumu`); 437.586 tweet'in metnindeki satır sonu silindi.
 - **Yeniden üretim:** `notebooks/07_cresci_parquet.ipynb` — **yalnız Faruk** (ham zip `MyDrive/cresci-2017-ham/`, ortak `HAM/`'da değil). EDA: `notebooks/08_cresci_eda.ipynb` (herkes; `İŞLENMİŞ/cresci17` yeter), sonuçlar `İŞLENMİŞ/eda/cresci/cresci_eda_sonuclar.json`.
 
-## 9. Sürüm
+## 9. Bluesky — `bluesky/`
+
+Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkleri**: gönderi metni, takip ve yanıt bilgisi yok. Toplama Faruk'un bilgisayarında sürekli çalışıyor (`src/bluesky_pilot.py run`); dosyalar dönem dönem `export` ile üretilip Drive'a konur. Kaynak, saklanan alanlar ve kurallar: [veri kaynakları §7](veri-kaynaklari.md). Pilot bulguları: [Bluesky pilot raporu](bluesky-pilot-raporu.md).
+
+> **Rol (karar 2, 6):** platformlar arası Co-URL kenarı (Reddit ↔ Bluesky aynı link, 24 saat içinde) + Bluesky içi Co-URL. Etiket yok. Moderasyon işaretli hesapların (takendown, throttled) satırları dosyada **yok** (karar 8); kendi silinen gönderi ve hesaplar toplama sırasında silindi.
+
+| Dosya | Pencere (UTC) | Satır | Gönderi | Yazar | Boyut |
+|---|---|---:|---:|---:|---:|
+| `url_2026-10-29_2026-11-05.parquet` | 2026-10-29 15:20 → 2026-11-05 16:00 (pilot) | 6.564.021 | 5.948.886 | 496.695 | 492 MB |
+| `url_2026-11-05_2026-12-01.parquet` | 2026-11-05 16:00 → 2026-12-01 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
+
+```python
+shutil.copytree(processed / "bluesky", "/content/bluesky", dirs_exist_ok=True)
+B = "read_parquet('/content/bluesky/url_*.parquet')"   # dönemler üst üste binmez; birleşik okunabilir
+
+# platformlar arası: aynı url_norm, iki platformda 24 saat içinde (yaygın domain'leri ayrıca süz)
+R = f"{processed}/reddit_temiz"
+con.sql(f"""
+    SELECT b.url_norm, b.author_id AS bluesky_author, r.author_id AS reddit_author,
+           epoch(b.created_at) - epoch(r.created_at) AS fark_sn
+    FROM {B} b JOIN '{R}/url.parquet' r USING (url_norm)
+    WHERE NOT r.reddit_ici AND NOT b.kisaltici AND abs(epoch(b.created_at) - epoch(r.created_at)) <= 86400""")
+```
+
+### 9.1 `url_*.parquet` — gönderi × link
+
+| Sütun | Tür | Anlam | Not |
+|---|---|---|---|
+| `post_id` | VARCHAR | Gönderi (DID/rkey'in tuzlu hash'i, 16 karakter) | Bir gönderide birden çok link → aynı `post_id` birden çok satırda (gönderi başına 1,10) |
+| `author_id` | VARCHAR | Yazar (`b_…`, takma kimlik) | Reddit `r_…` ile aynı tuz, farklı önek; **iki platform arasında hesap eşleştirmesi yok** |
+| `created_at` | TIMESTAMPTZ | Jetstream'in olayı gördüğü an (UTC) | **Zaman için bunu kullan** |
+| `posted_at` | TIMESTAMPTZ | Gönderinin kendi `createdAt`'i (istemci saati) | ⚠️ %13,6'sı `created_at`'ten 1 günden fazla eski (geriye tarihlenmiş/içe aktarılmış; 9.765'i 2024 öncesi) |
+| `lang` | VARCHAR | Dil(ler), virgülle | Boş %36,9; en 2,80 M · ja 295 bin · fr 161 bin · de 145 bin · es 135 bin |
+| `crypto` | BOOLEAN | Metinde veya linkte kripto kalıbı (`CRYPTO_RE`) | 50.728 satır (%0,8). Kelime/cashtag kalıbı, yanlış pozitifi var; metin saklanmadığı için yeniden hesaplanamaz |
+| `url` | VARCHAR | Link (facet + dış bağlantı önizlemesi) | bsky.app / bsky.social / go.bsky.app iç linkleri toplamada atıldı |
+| `domain`, `url_norm` | VARCHAR | TwiBot `tweet_url` (§4.8) ve Reddit `url.parquet` (§7.4) ile **aynı normalizasyon** (`twibot_tweets.url_sql`) | 4,40 M farklı `url_norm`, 217 bin domain |
+| `kisaltici` | BOOLEAN | Kısaltıcı (`twibot_tweets.SHORTENERS`) | 261.749 satır (%4,0); dlvr.it, bit.ly, is.gd en çok |
+
+- ≥2 farklı yazarın paylaştığı `url_norm`: 301.770 (Bluesky içi Co-URL adayı). TwiBot'taki gibi çok yaygın linkleri kenardan çıkar (k ≤ 100 sınırı, §4.10).
+- Hesap bilgisi (açılış tarihi, takipçi) dosyada yok; yalnız kripto bayraklı yazarlar için yerelde toplu sayı var (pilot raporu §5).
+
+### 9.2 Kullanım uyarıları
+
+1. **Yalnız linkli gönderiler:** linksiz gönderi, yanıt, alıntı, beğeni, repost ve takip yok → Bluesky'de yanıt/takip grafiği kurulamaz; yalnız ortak link kenarı.
+2. **Hesap eşleştirmesi yok:** Reddit yazarı ile Bluesky yazarı arasındaki kenar "aynı linki paylaştılar" demek, "aynı kişi" değil.
+3. **Kısaltıcılar açılmadı:** `kisaltici` satırları başka platformdaki uzun linkle eşleşmez; açılana kadar kenar dışında bırak.
+4. **Gizlilik:** URL'ler kişisel sayfa içerebilir; çıktıda tekil link/hesap gösterme, toplu sayı ver.
+
+## 10. Sürüm
 
 | Katman | Üreten | Commit |
 |---|---|---|
@@ -561,5 +611,6 @@ Doğru tanınma: genuine %84,5, social #1 %7,8, #2 %17,2, #3 %51,1, traditional 
 | Reddit temiz katmanı (`reddit_temiz/`) | `src/reddit_parquet.py`, `notebooks/06_reddit_parquet.ipynb` | `0395603` |
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
+| Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | bu sürüm |
 
 Sorular ve düzeltmeler: Faruk.

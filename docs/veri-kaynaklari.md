@@ -193,7 +193,7 @@ Plan: [plans/2026-10-29-bluesky-pilot.md](plans/2026-10-29-bluesky-pilot.md) · 
 ### Saklanan alanlar
 - `links` (yalnız linkli gönderiler): `post_key` (DID/rkey'in tuzlu hash'i), `url`, `author` (`b_…`, Reddit'teki tuzla aynı takma kimlik), `posted` (istemci saati), `seen` (Jetstream zamanı), `lang`, `crypto` (bayrak). **Gönderi metni saklanmaz.**
 - Yerelde kalanlar: `dids` (yalnız kripto yazarların gerçek DID'i), `profiles` (takma kimlikle profil sayıları), `moderation` (moderasyon işaretli hesaplar), `minutes` (kapsama ölçümü). Veritabanı `data/interim/bluesky.sqlite` (~2,2 GB), git'e ve Drive'a girmez.
-- Drive `HAM/bluesky-jetstream/links_2026-10-29_2026-11-05.parquet`: pilot penceresindeki `links` satırları, **moderasyon işaretli hesapların satırları hariç** (karar 8). MANIFEST'te.
+- Drive `İŞLENMİŞ/bluesky/url_<başlangıç>_<bitiş>.parquet` (`export`): pencere içindeki `links` satırları + ekipteki link normalizasyonu, **moderasyon işaretli hesapların satırları hariç** (karar 8). Sütunlar: veri sözlüğü §9. Ham veri (SQLite) yalnız yerelde; Colab'da yeniden üretilemez.
 
 ### Kurallara uyum
 - Silinen gönderi → satırları silindi; `deleted`/`deactivated` hesap → tüm satırları silindi (kullanıcının kendi kararı); moderasyon → yerelde işaret, dışarıda yalnız toplu sayı (karar 8).
