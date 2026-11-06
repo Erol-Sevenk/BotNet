@@ -21,6 +21,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
   kisaltici.parquet   (§10)
+  reddit_hesap_yasi.parquet   (§7.7)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
 
@@ -461,6 +462,22 @@ con.sql(f"SELECT relation, count(*), sum(weight) FROM {redge} GROUP BY 1")
 - ⚠️ `reddit_bluesky` şimdilik yalnız ~2,5 günlük ortak dönemden (Bluesky 2026-10-29'dan, Reddit 2026-10-31'e kadar); Aralık başında Kasım verisiyle büyür. Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil.
 - Düğümler: `r_…` → `reddit_temiz/author.parquet`; `b_…` → `bluesky/url_*.parquet` (`author_id`).
 
+### 7.7 `reddit_hesap_yasi.parquet` — hesap yaşı vekili (`İŞLENMİŞ/` kökünde)
+
+Reddit genelinde (subreddit filtresi yok) yazarın ilk yorum ve ilk gönderi zamanı (Arctic Shift). Faruk'un bilgisayarında sürekli sorgulanıyor; dosya 2 saatte bir Drive'da yenilenir. Sıra: ≥2 içerikli yazarlar (çoktan aza), sonra tek içerikliler. Tüm 199 bin yazar ~5–6 günde biter (2026-11-06'da başladı). [Plan](plans/2026-11-06-reddit-hesap-yasi-tum.md), `src/reddit_author_age.py`.
+
+| Sütun | Tür | Anlam |
+|---|---|---|
+| `author_id` | VARCHAR | Yazar (`r_…`; `author.parquet` ile aynı) |
+| `ilk_yorum`, `ilk_gonderi` | TIMESTAMPTZ | Reddit genelindeki ilk yorum / gönderi |
+| `ilk_etkinlik` | TIMESTAMPTZ | İkisinin küçüğü: **hesap yaşı vekili** |
+| `durum` | VARCHAR | `tamam` · `bulunamadi` (Arctic Shift'te kayıt yok) · `hata` (yeniden denenecek) |
+| `sorgu_zamani` | TIMESTAMPTZ | Sorgulandığı an |
+
+- ⚠️ Açılış tarihi değil: hesap açılıp uzun süre kullanılmamış olabilir (vekil, gerçek yaştan genç görünür).
+- Tablo büyürken eksik yazar = henüz sorgulanmadı (`durum` yok); `LEFT JOIN` kullan.
+- Zayıf etiket sinyali ("genç hesap + yüksek hız") olarak kullanılırsa modele özellik olarak verilmez (döngüsellik kuralı).
+
 ## 8. Cresci-2017 — `cresci17/`
 
 Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/3041021.3055135): 9 grup, 14.368 Twitter hesabı, 12,2 M tweet. Yazarın paylaştığı **tam sürüm** (Botometer kopyasında genuine tweet'leri kesikti; [tam veri planı](plans/2026-11-02-cresci-tam-veri.md)). Dönüşüm: `src/cresci_to_parquet.py`, [Cresci planı](plans/2026-11-02-cresci-17.md). Bulgular ve gerekçeler: [Cresci EDA raporu](cresci-eda-raporu.md).
@@ -655,7 +672,8 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
-| Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | bu sürüm |
-| Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | bu sürüm |
+| Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |
+| Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | `9751e73` |
+| Hesap yaşı vekili (`reddit_hesap_yasi.parquet`) | `src/reddit_author_age.py` (Faruk'un bilgisayarında sürekli) | bu sürüm |
 
 Sorular ve düzeltmeler: Faruk.
