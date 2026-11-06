@@ -34,4 +34,5 @@ TwiBot-22 `edge_turetilmis/` (veri sözlüğü §4.10) ile **aynı şema ve ayn�
 
 ## İlerleme
 - ✅ 2026-11-06 `src/reddit_edges.py` + `notebooks/09_reddit_kenar.ipynb`; Drive verisinin yerel kopyasında denendi (birkaç sn): yanit 864.702 kenar (yazarların %88'i), bahis 1.202, co_url 3.537 (%0,8), es_zamanli 87 (aralık 335 sn), reddit_bluesky 1.274 (65 link, 79 Reddit yazarı). Veri sözlüğü §7.6.
-- ⏳ 09'u Colab'da çalıştır (çıktı Drive `reddit_temiz/edge_turetilmis/`). Aralık başında Reddit + Bluesky Kasım verisiyle yeniden.
+- ✅ 2026-11-06 09 Colab'da çalıştı (0,6 dk): tüm sayılar yerel denemeyle bire bir aynı; çıktı Drive `reddit_temiz/edge_turetilmis/`. Eşik ≥2'de `yanit` 92.737 kenar (%19 yazar), `co_url` 108, `reddit_bluesky` 2 → Reddit tarafında ana yapı yanıt kenarı.
+- ⏳ Aralık başında (Reddit + Bluesky Kasım, kısa linkler açılmış hâlde) 09 yeniden.
