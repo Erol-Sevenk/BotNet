@@ -246,10 +246,13 @@ APPVIEW = "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfiles"
 COMMON = ("youtube.com", "youtu.be", "x.com", "twitter.com", "google.com", "wikipedia.org", "facebook.com",
           "instagram.com", "tiktok.com", "reddit.com", "github.com", "linkedin.com", "apple.com", "amazon.com",
           "t.me", "discord.gg", "discord.com", "imgur.com", "giphy.com", "tenor.com", "spotify.com", "twitch.tv")
-SHORTENERS = ("bit.ly", "is.gd", "tinyurl.com", "t.co", "ow.ly", "buff.ly", "goo.gl", "rb.gy", "cutt.ly", "shorturl.at",
-              "dlvr.it", "tiny.cc", "t.ly", "s.id", "lnkd.in", "trib.al", "shorturl.gg")
-REDDIT_HOSTS = ("reddit.com", "redd.it", "redditmedia.com", "redditstatic.com")
-URL_RE = re.compile(r"https?://[^\s\[\]()<>\"'`|\\]+")
+# Kısaltıcılar ve Reddit link kalıbı ekipteki tablolarla aynı (twibot_tweets.SHORTENERS, reddit_parquet.URL_RE)
+SHORTENERS = ("bit.ly", "t.co", "tinyurl.com", "ow.ly", "buff.ly", "is.gd", "goo.gl", "dlvr.it", "ift.tt", "trib.al",
+              "lnkd.in", "fb.me", "j.mp", "bit.do", "shorturl.at", "rebrand.ly", "cutt.ly", "tiny.cc", "amzn.to",
+              "wp.me", "su.pr", "tr.im", "v.gd", "soo.gd", "bl.ink", "t.ly",
+              "hubs.ly", "zpr.io", "nyti.ms", "etsy.me", "instagr.am", "mailchi.mp")
+REDDIT_HOSTS = ("reddit.com", "redd.it", "redditmedia.com")
+URL_RE = re.compile(r"https?://[^\s<>\]\)\"'*|]+")
 
 
 def under(h: str, domains) -> bool:
@@ -257,9 +260,9 @@ def under(h: str, domains) -> bool:
 
 
 def norm(url: str):
-    """Plan §3: küçük harf host, www ve utm_* atılır, sondaki / atılır; şema (http/https), port ve #parça da atılır."""
+    """twibot_tweets.url_sql ile aynı kural: şema, port, #parça, www. ve utm_* atılır, host küçük harf, sondaki / atılır."""
     try:
-        p = urllib.parse.urlsplit(url.strip().rstrip(".,;:!?*"))
+        p = urllib.parse.urlsplit(url.strip())
         h = (p.hostname or "").lower()
     except ValueError:
         return None
@@ -287,8 +290,11 @@ def reddit_shares(lo: int, hi: int) -> dict:
                 t = int(x["created_utc"])
                 if not lo <= t < hi:
                     continue
-                text = " ".join(str(x.get(k) or "") for k in ("url", "title", "selftext", "body"))
-                for u in {norm(m) for m in URL_RE.findall(text)} - {None}:
+                # reddit_parquet.py ile aynı: gönderi linki + metindeki linkler; markdown \ ve &amp; temizlenir
+                found = [x["url"]] if x.get("url") else []
+                found += URL_RE.findall(str(x.get("selftext") or x.get("body") or ""))
+                found = [u.replace("\\", "").replace("&amp;", "&").rstrip(".,;:!?") for u in found]
+                for u in {norm(m) for m in found} - {None}:
                     if not under(u.split("/", 1)[0].split("?", 1)[0], REDDIT_HOSTS):
                         out.setdefault(u, []).append(t)
     return out

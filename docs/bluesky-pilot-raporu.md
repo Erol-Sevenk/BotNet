@@ -26,19 +26,19 @@ Plan: [plans/2026-10-29-bluesky-pilot.md](plans/2026-10-29-bluesky-pilot.md) · 
 | **Toplam** | **5.962.057** | **6.577.450** | **51.444 (%0,8)** |
 
 - 502 bin yazar, 4,41 M farklı link (normalize), 217 bin domain. Olay başına linkli gönderi 0,19 (olay sayısına silme ve hesap olayları da dahil).
-- ≥2 farklı hesabın paylaştığı link: **302.690** (Bluesky içi Co-URL adayı).
-- Kısaltıcı satırı 247.838 (%3,8): dlvr.it 72 bin, bit.ly 55 bin, is.gd 52 bin, buff.ly 23 bin, tinyurl 16 bin. Açma işi OSINT füzyon planında.
+- ≥2 farklı hesabın paylaştığı link: **302.678** (Bluesky içi Co-URL adayı).
+- Kısaltıcı satırı 263.671 (%4,0; liste `twibot_tweets.SHORTENERS`): dlvr.it 72 bin, bit.ly 55 bin, is.gd 52 bin, buff.ly 23 bin, tinyurl 16 bin. Açma işi OSINT füzyon planında.
 
 ## 3. Reddit ile kesişim (ön)
-Normalizasyon: küçük harf host, `www.`, `utm_*`, sondaki `/` atıldı; ayrıca şema (http/https), port ve `#parça` yok sayıldı. Reddit'te reddit.com/redd.it linkleri sayılmadı.
+Normalizasyon ekipteki tablolarla aynı (`twibot_tweets.url_sql`): şema, port, `#parça`, `www.`, `utm_*` ve sondaki `/` atılır, host küçük harf. Reddit linkleri `reddit_parquet.py` gibi çıkarıldı (gönderi linki + metin; markdown `\` ve `&amp;` temizlenir); reddit.com/redd.it/redditmedia.com sayılmadı.
 
 | | Sayı |
 |---|---:|
-| Reddit'te farklı dış link (pencere) | 514 (268 domain) |
+| Reddit'te farklı dış link (pencere) | 497 (265 domain) |
 | Bluesky'de de geçen tam link | 83 |
 | …24 saat içinde iki platformda | 73 |
 | …yaygın domain'ler dışında | **65** |
-| Ortak domain | 176 (yaygın dışı 160) |
+| Ortak domain | 172 (yaygın dışı 156) |
 | Eşleşen linkleri paylaşan Bluesky hesabı | 780 |
 
 - 24 saat içindeki yaygın dışı linklerin domain'leri: haber (cnbc, bloomberg, reuters, bbc, npr, sky), kripto (coindesk, etherscan.io, trmlabs, pump.fun, binance, arkm.com), teknoloji (techcrunch).
