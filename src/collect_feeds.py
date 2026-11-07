@@ -17,6 +17,9 @@ import re
 import shutil
 import sqlite3
 import sys
+import time
+import http.client
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -56,10 +59,21 @@ def env(name: str) -> str:
     return found.group(1).strip() if found else ""
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, tries: int = 3, wait: int = 60) -> bytes:
+    """Kesilen indirmeyi (IncompleteRead, bağlantı/zaman aşımı) wait sn arayla en çok tries kez dener."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return r.read()
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=180) as r:
+                return r.read()
+        except urllib.error.HTTPError:
+            raise  # sunucu yanıtı (4xx/5xx): yeniden denemek işe yaramaz
+        except (http.client.IncompleteRead, urllib.error.URLError, OSError) as e:
+            if attempt == tries:
+                raise
+            with LOG.open("a", encoding="utf-8") as f:  # main() satırları sonda yazar; bu not hemen düşsün
+                f.write(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S}   indirme kesildi ({type(e).__name__}), {wait} sn sonra yeniden ({attempt}/{tries})\n")
+            time.sleep(wait)
 
 
 def urlhaus():
