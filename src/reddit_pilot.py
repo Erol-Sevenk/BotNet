@@ -65,8 +65,8 @@ def get(kind: str, params: dict) -> list:
     raise RuntimeError(f"istek başarısız: {url}")
 
 
-def download(sub: str, kind: str, after: str, before: str) -> None:
-    dst = OUT / f"{sub}_{kind}_{after}_{before}.jsonl.gz"
+def download(sub: str, kind: str, after: str, before: str, out: Path = OUT) -> None:
+    dst = out / f"{sub}_{kind}_{after}_{before}.jsonl.gz"
     if dst.exists():
         print(f"{dst.name} zaten var, atlanıyor")
         return
