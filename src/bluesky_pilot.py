@@ -45,6 +45,8 @@ UA = "veri-madenciligi-research/0.1 (academic; Afyon Kocatepe University)"
 COMMIT_EVERY = 5.0  # sn
 # Geri sararken (geride kalınca) en çok gerçek zamanın 3 katı hızla oku: sınırsız okuma ev hattını dolduruyor
 # (2026-10-29: 4,8 Mbit/s, oyunda ping 140). 3 kat: 24 saatlik açık 12 saatte kapanır, geri sarma penceresinden düşmez.
+# Sunucu geri sarmada yavaş okuyanı kesebiliyor (2026-11-11: sınırla 10–25 sn'de kopma, sınırsız kopmuyor) →
+# geri sararken kopunca canlıya yetişene kadar sınır kapanır (docs/plans/2026-11-11-bluesky-geri-sarma.md).
 REPLAY_SPEED = 3.0
 LIVE_LAG = timedelta(minutes=1)  # bundan az geride = canlı akış, sınır yok
 SELF_DELETED = {"deleted", "deactivated"}
@@ -176,27 +178,32 @@ async def run(until) -> int:
         log(f"bitiş zamanı ({until}) geçilmiş, bağlanmadan çıkılıyor")
         return 0
     backoff = 2
+    throttle = True  # geri sarmada hız sınırı; sunucu kesince canlıya yetişene kadar kapalı
     while True:
         seq = store.cursor()
         url = JETSTREAM + (f"&cursor={seq}" if seq else "")
         last = None
+        pace = None  # geri sarma başlangıcı: (monotonic saat, olay zamanı)
         try:
             async with websockets.connect(url, max_size=2**22, user_agent_header=UA, ping_timeout=60) as ws:
                 log(f"bağlandı (cursor {seq or 'canlı'})")
                 backoff, last_commit, last = 2, time.time(), None
-                pace = None  # geri sarma başlangıcı: (monotonic saat, olay zamanı)
                 async for raw in ws:
                     p = json.loads(raw).get("payload") or {}
                     if "seq" not in p:
                         continue
                     t = datetime.fromisoformat(p["time"][:19]).replace(tzinfo=timezone.utc)
                     if datetime.now(timezone.utc) - t > LIVE_LAG:
-                        pace = pace or (time.monotonic(), t)
-                        ahead = (t - pace[1]).total_seconds() / REPLAY_SPEED - (time.monotonic() - pace[0])
-                        if ahead > 0:  # okumayı yavaşlatmak TCP üzerinden sunucuyu da yavaşlatır
-                            await asyncio.sleep(ahead)
+                        if throttle:
+                            pace = pace or (time.monotonic(), t)
+                            ahead = (t - pace[1]).total_seconds() / REPLAY_SPEED - (time.monotonic() - pace[0])
+                            if ahead > 0:  # okumayı yavaşlatmak TCP üzerinden sunucuyu da yavaşlatır
+                                await asyncio.sleep(ahead)
                     else:
                         pace = None
+                        if not throttle:
+                            log("canlıya yetişildi, geri sarma sınırı yeniden açık")
+                            throttle = True
                     try:
                         store.handle(p)
                     except Exception:  # biçimi beklenmedik tek olay toplamayı durdurmasın
@@ -210,6 +217,9 @@ async def run(until) -> int:
                             return 0
         except (OSError, asyncio.TimeoutError, websockets.exceptions.WebSocketException) as e:
             log(f"bağlantı koptu: {type(e).__name__}: {str(e)[:150]} → {backoff} sn sonra yeniden")
+            if pace:  # sınırlı geri sararken koptu: sunucu yavaş okuyanı kesiyor
+                throttle = False
+                log("geri sarma sınırı kapatıldı (canlıya yetişene kadar)")
         except Exception:  # beklenmeyen hata: süreç ölmesin, log'a yaz, son kaydedilen seq'ten devam
             log("HATA:\n" + traceback.format_exc())
             store.con.rollback()
