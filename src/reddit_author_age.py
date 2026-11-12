@@ -40,6 +40,10 @@ SKIP = {"", "[deleted]", "[removed]", "AutoModerator"}
 REDDIT_HOSTS = ("reddit.com", "redd.it", "redditmedia.com")
 MAX_TRIES = 3
 EXPORT_EVERY = 2 * 3600  # sn
+# sunucunun "Timeout" retleri ~0,5 sn'de dönüyor ve rastgele; 15/30/45 sn yerine 3/6/12/24 … sn
+# (docs/plans/2026-11-12-hesap-yasi-hiz.md). Saniyede en çok 1 istek kuralı (Pacer) değişmez.
+BACKOFF = lambda attempt: 3 * 2 ** attempt  # noqa: E731
+retries = Counter()
 
 
 def log(msg: str) -> None:
@@ -105,7 +109,8 @@ class Pacer:
 
 def first_seen(kind: str, author: str, pace: Pacer):
     pace()
-    page = get(kind, {"author": author, "sort": "asc", "limit": 1, "fields": "created_utc"})
+    page = get(kind, {"author": author, "sort": "asc", "limit": 1, "fields": "created_utc"},
+               backoff=BACKOFF, on_retry=lambda msg: retries.update(["tekrar"]))
     return int(page[0]["created_utc"]) if page else None
 
 
@@ -137,7 +142,7 @@ def run() -> int:
                            error = excluded.error, tries = authors.tries + 1""", (author, now, *vals))
         con.commit()
         if i % 1000 == 0:
-            log(f"  {i:,}/{len(todo):,} ({(time.time() - t0) / i:.2f} sn/yazar)")
+            log(f"  {i:,}/{len(todo):,} ({(time.time() - t0) / i:.2f} sn/yazar, tekrar: {retries['tekrar']:,})")
         if time.time() - last_export > EXPORT_EVERY:
             export()
             last_export = time.time()

@@ -38,7 +38,9 @@ def to_epoch(day: str) -> int:
     return int(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=timezone.utc).timestamp())
 
 
-def get(kind: str, params: dict) -> list:
+def get(kind: str, params: dict, backoff=lambda attempt: 15 * (attempt + 1),
+        on_retry=lambda msg: print(msg, flush=True)) -> list:
+    """backoff: sunucu "timeout"/5xx sonrası bekleme (sn); 429 ve ağ hatası beklemeleri sabit."""
     url = f"{API}/{kind}/search?{urllib.parse.urlencode(params)}"
     for attempt in range(8):
         try:
@@ -49,18 +51,18 @@ def get(kind: str, params: dict) -> list:
                 return body["data"]
             if "timeout" not in str(body.get("error", "")).lower():
                 raise RuntimeError(f"API hatası: {body.get('error')}")
-            wait = 15 * (attempt + 1)  # sunucu yoğun: "Timeout. Maybe slow down a bit"
+            wait = backoff(attempt)  # sunucu yoğun: "Timeout. Maybe slow down a bit"
         except urllib.error.HTTPError as e:
             msg = e.read().decode("utf-8", "replace")
             if e.code == 429:
                 wait = int(e.headers.get("X-RateLimit-Reset", "30")) + 1
             elif e.code >= 500 or "timeout" in msg.lower():
-                wait = 15 * (attempt + 1)
+                wait = backoff(attempt)
             else:
                 raise RuntimeError(f"HTTP {e.code}: {msg[:200]}") from None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
             wait = 30 * (attempt + 1)
-        print(f"    bekleniyor {wait}s (deneme {attempt + 1})", flush=True)
+        on_retry(f"    bekleniyor {wait}s (deneme {attempt + 1})")
         time.sleep(wait)
     raise RuntimeError(f"istek başarısız: {url}")
 
