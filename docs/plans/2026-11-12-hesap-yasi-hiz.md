@@ -37,4 +37,6 @@ Beklenen: ~20 → ~8–10 sn/yazar; ≥2 içerikliler (~14 bin kalan) ~16 Kasım
 
 ## Sonuç
 
-(doldurulacak)
+Uygulandı (`6222608`), görev 2026-11-12 12:28 UTC'de yeniden başladı. İlk saat: 317 yazar
+(~11 sn/yazar; önce sabah 165–180/sa, öğleden sonra 100–120/sa), hata 0. ≥2 içerikliler
+(~13,5 bin kalan) ~2026-11-14'te biter. İlk 1000 yazar satırındaki "tekrar" sayısı ileride bakılacak.
