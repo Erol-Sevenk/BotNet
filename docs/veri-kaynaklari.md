@@ -87,6 +87,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Kripto:** r/CryptoCurrency, r/Bitcoin, r/CryptoMarkets, r/SatoshiStreetBets (pump/scam yoğun)
 - **Borsa/finans:** r/wallstreetbets, r/stocks, r/investing, r/pennystocks (pump & dump yoğun)
 - **Pilot (Adım 5):** r/CryptoCurrency + r/SatoshiStreetBets + r/pennystocks, 1 ay — büyük + dolandırıcılık yoğun karışım.
+- **Toplanan (2026-11-15):** r/CryptoCurrency, r/Bitcoin, r/CryptoMarkets, r/CryptoMoonShots, r/stocks, r/pennystocks, r/ethereum, r/defi; Nisan 2026'dan itibaren, aylık yenilenir. Son ikisi ölçümle eklendi (`docs/kararlar.md` madde 12).
 
 ### Arctic Shift (tarihsel) ✅
 - Pushshift'in topluluk halefi. Repo: https://github.com/ArthurHeitmann/arctic_shift

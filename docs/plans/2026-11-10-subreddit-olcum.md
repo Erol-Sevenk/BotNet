@@ -91,4 +91,25 @@ Tam indirme, Parquet'e ve Drive'a ekleme, 09'un yeniden çalıştırılması. Bu
 
   9 adayın toplamı mevcut 6'nın ~%33'ü (gönderi), ~%35'i (yorum). Hiçbiri tek başına mevcut toplamı aşmıyor. En büyük aday smallstreetbets.
 - ✅ 2026-11-10 — **Doğrulama:** `olc` mevcut 7 aylık ham veride (6 subreddit, aday olarak SatoshiStreetBets) çalıştırıldı. Reddit tarafı 09'un Drive `kontrol.json`'uyla bire bir aynı: yazar 199.052, link × hesap 27.996, link 26.417, `co_url` 3.537 çift / 1.682 yazar, ≥2'de 108 / 106. Bluesky ortak link 397 (09'da 395) ve 24 saatlik 67 (65); fark o günden beri açılan kısa linklerden. Tam veride taban verimi: `co_url` 17,8 çift / 1.000 yazar, `reddit_bluesky` 0,34 link / 1.000 yazar.
-- ⏳ 2. adım (örnek indirme, 15 subreddit × 7 gün): hesap yaşı görevi bitince. Komut: `python src/subreddit_olcum.py indir`, ardından `olc`.
+- ✅ 2026-11-15 — **2. adım, örnek indirme** (15 subreddit × 7 gün, 29 Eki–5 Kas): 60 dosya, 4,9 MB, boş dosya yok. Hesap yaşı görevi 13:35–13:52 UTC arası durduruldu (151.180 yazarda), sonra kaldığı yerden başladı. Not: `.venv`'de `duckdb` yok; betik sistem Python 3.11'iyle çalıştırıldı (zamanlanmış görevlerin kullandığı).
+- ✅ 2026-11-15 — **3.–4. adım, ölçüm** (`data/interim/subreddit_olcum/sonuc.json`).
+
+  Taban (6 subreddit, 7 gün): 15.106 yazar, 753 link, ≥2 yazarlı link payı %5,2, `co_url` ≥1 133 çift / 92 yazar, ≥2'de 0; Bluesky'yle 24 saatte ortak 98 link. Taban verimi: `co_url` 8,8 çift ve `reddit_bluesky` 6,49 link / 1.000 yazar.
+
+  | Aday | Yeni yazar | Eklenen `co_url` çifti (≥1) | Eklenen `reddit_bluesky` linki | `co_url` katı | `reddit_bluesky` katı | Kural |
+  |---|---:|---:|---:|---:|---:|---|
+  | defi | 164 | 10 | 0 | 6,93 | 0 | ≥3× |
+  | ethereum | 151 | 8 | 3 | 6,02 | 3,06 | ≥3× (ikisi de) |
+  | CryptoCurrencyTrading | 19 | 0 | 1 | 0 | 8,11 | ≥3× (tek link, 19 yazar) |
+  | btc | 449 | 8 | 2 | 2,02 | 0,69 | sınırda |
+  | solana | 259 | 1 | 2 | 0,44 | 1,19 | geçmedi |
+  | Shortsqueeze | 197 | 0 | 1 | 0 | 0,78 | geçmedi |
+  | smallstreetbets | 1.857 | 0 | 4 | 0 | 0,33 | geçmedi |
+  | memecoins | 201 | 0 | 0 | 0 | 0 | geçmedi |
+  | altcoin | 11 | 0 | 0 | 0 | 0 | geçmedi |
+
+  - `co_url` ≥2 çifti hiçbir adayda yok (tabanda da 7 günde 0).
+  - Eklenen çiftlerin neredeyse tamamı mevcut 6 subreddit'le çapraz paylaşım: defi ve btc tek başına 0 çift, ethereum 1 çift üretiyor.
+  - Mutlak sayılar çok küçük (en fazla 10 çift, 4 link); katlar birkaç linke dayanıyor.
+  - Aday kısa link payı ≤%1; açılmamış kısa link etkisi ihmal edilebilir.
+- ✅ 2026-11-15 — **Karar (Faruk): ethereum ve defi eklenir** → `docs/plans/2026-11-15-ethereum-defi-ekleme.md`. Gerekçe: iki aday kuralı geçti (ikisinin Nisan–Ekim hacmi mevcut 6'nın ~%6'sı gönderi, ~%5'i yorum); CryptoCurrencyTrading tek gözleme dayandığı için, btc sınırda kaldığı için eklenmez. Ekleme ayrı planla yapılır.

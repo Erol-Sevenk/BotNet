@@ -36,3 +36,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 11. **TwiBot-20 = geliştirme/prototip + yayımlanmış sonuçlarla karşılaştırma; TwiBot-22 = ana eğitim ve değerlendirme** (resmî split, eşik val'de, F1 + PR-AUC). "Temel model" (baseline) bir veri seti değil, model: TwiBot-22 train'de eğitilen basit profil özellikli model + TwiBot-22 makalesinin yayımlanmış sonuçları. TwiBot-20'de eğitilen model TwiBot-22'de test edilirse TwiBot-20'nin TwiBot-22 val/test'inde de bulunan 194 etiketli hesabı çıkarılır.
     Gerekçe: karar 10 ile Cresci'nin eğitim rolü kalktı; TwiBot rolleri 2026-10-23 planındaki gibi kalıyor.
+
+## 2026-11-15 — Reddit kapsamı (Faruk onayladı)
+
+12. **Reddit veri setine r/ethereum ve r/defi eklendi** (mevcut 6 ile aynı dönem, Nisan 2026'dan itibaren; aylık yenileme 8 subreddit'le sürer).
+    Gerekçe: `co_url` Reddit'te seyrek (yazarların %0,8'i). 7 günlük ölçümde 9 adaydan bu ikisi "1.000 yeni yazar başına eklenen kenar ≥ 3× taban" kuralını geçti (defi 6,9×; ethereum 6,0× `co_url`, 3,1× `reddit_bluesky`). Tam veride: yazar +%3,0 (205.114), `co_url` +%10,6 (3.911 çift). CryptoCurrencyTrading tek gözleme dayandığı, btc sınırda (2,0×) kaldığı için eklenmedi. Ayrıntı: `docs/plans/2026-11-10-subreddit-olcum.md`, `docs/plans/2026-11-15-ethereum-defi-ekleme.md`.

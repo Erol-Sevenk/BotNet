@@ -24,8 +24,8 @@ from twibot_co_url import K_MAX, K_MIN
 from twibot_tweets import connect, one, q
 
 # 1. adımda düşenler (2026-11-10): airdrops (veri yok), CryptoCurrencies ve CryptoNews (Ekim'de 11 / 21 gönderi)
-ADAYLAR = ["ethereum", "solana", "altcoin", "memecoins", "defi", "btc", "CryptoCurrencyTrading",
-           "smallstreetbets", "Shortsqueeze"]
+# 2026-11-15: ethereum ve defi ölçümü geçti, reddit_pilot.SUBREDDITS'e taşındı
+ADAYLAR = ["solana", "altcoin", "memecoins", "btc", "CryptoCurrencyTrading", "smallstreetbets", "Shortsqueeze"]
 PENCERE = ("2026-10-29", "2026-11-05")  # Bluesky Parquet'iyle aynı
 HACIM = ("2026-04-01", "2026-11-01")
 PAIR_WINDOW = 24 * 3600

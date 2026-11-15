@@ -61,6 +61,34 @@ reddit-arcticshift/CryptoMoonShots_posts_2026-09-01_2026-10-01.jsonl.gz,92715,f9
 reddit-arcticshift/CryptoMoonShots_posts_2026-10-01_2026-11-01.jsonl.gz,84673,12a66babecb7a8d518a4492135178816a3163ebd5bd92e4a86b82b51c7e2e293,,2026-11-03
 reddit-arcticshift/SatoshiStreetBets_comments_2026-09-01_2026-10-01.jsonl.gz,1042,35eaf2d0d4cccd993a102c614fb00b6a54a72de0e0d0b71984c0f545dd398db7,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
 reddit-arcticshift/SatoshiStreetBets_posts_2026-09-01_2026-10-01.jsonl.gz,5902,7a43f12e7c5ab359344b7ac513e39be043bc4b8cef2d849824f0c02b13f24f12,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-22
+reddit-arcticshift/defi_comments_2026-04-01_2026-05-01.jsonl.gz,625295,71b3014b3fb8c4ec9acd7b8e157e9ee1cc4ebb9262c44e475fddffb61e25bbb8,,2026-11-15
+reddit-arcticshift/defi_comments_2026-05-01_2026-06-01.jsonl.gz,672952,3280a16cedcc64da2293516d1685dc060bf1a729eb90911bf6e82a83f1d439b7,,2026-11-15
+reddit-arcticshift/defi_comments_2026-06-01_2026-07-01.jsonl.gz,412598,ec15942f3f9a33f66de19bc6c52dcdbada6c7b4053eb43fd314fbda22f4167f7,,2026-11-15
+reddit-arcticshift/defi_comments_2026-07-01_2026-08-01.jsonl.gz,425177,04db95c4842c443ed06d79bbfb1ec7c10e0106b1b139dc3ad2e29a0f1ba9e11d,,2026-11-15
+reddit-arcticshift/defi_comments_2026-08-01_2026-09-01.jsonl.gz,350203,a734032e4251b069b09690074d5e305081929c98b1c06cd5e7d37175a1935b5a,,2026-11-15
+reddit-arcticshift/defi_comments_2026-09-01_2026-10-01.jsonl.gz,302550,4b8368e3999b6fb5ed7ce0d40a91ffc97f19fbf6013c0987a8c1dd02e1f56049,,2026-11-15
+reddit-arcticshift/defi_comments_2026-10-01_2026-11-01.jsonl.gz,302226,0ef0769fb33319d0a059308355c2bc8377921d32b541a72505382d5161d3d7cb,,2026-11-15
+reddit-arcticshift/defi_posts_2026-04-01_2026-05-01.jsonl.gz,251689,039dcbd7c621bc7b690dc704c2dbe47262d316ef35ac735876c51794f4dfd021,,2026-11-15
+reddit-arcticshift/defi_posts_2026-05-01_2026-06-01.jsonl.gz,234752,5b126bd69f956dc3e520fc0f7bd69676c4e4b980bdfae23d14eae2152d9259de,,2026-11-15
+reddit-arcticshift/defi_posts_2026-06-01_2026-07-01.jsonl.gz,155622,335dea5d411ed786602e03aac5c3164433eff7a70765070f835b151129764687,,2026-11-15
+reddit-arcticshift/defi_posts_2026-07-01_2026-08-01.jsonl.gz,141376,a0e54cc2d219073dfaae348fca8fd2a504d2e25e9ff18b712fc9a283a5c1a6f7,,2026-11-15
+reddit-arcticshift/defi_posts_2026-08-01_2026-09-01.jsonl.gz,107178,cdb819199d644ca9080b13c90ee9fda30d9c4a4d4055f2a4356238fff6e45b70,,2026-11-15
+reddit-arcticshift/defi_posts_2026-09-01_2026-10-01.jsonl.gz,99740,4fd4812d1832694d7ac04f43ec39060a04d5ea8f322b9c161ca8cc1f9506dfc4,,2026-11-15
+reddit-arcticshift/defi_posts_2026-10-01_2026-11-01.jsonl.gz,89916,c07d829e45caaa901176e10f108091d3c9aaa51cd69d3be5afe77cb5498f4d46,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-04-01_2026-05-01.jsonl.gz,451684,2f9f97949a5f778cc7ef73e12228e42e7096bb6710b1bb956514532a6aae99c0,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-05-01_2026-06-01.jsonl.gz,672729,064cdd9b7725574eb82cfbc1224b6b2587ab1dfea08d8b95a6473b39d61dff9d,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-06-01_2026-07-01.jsonl.gz,694330,65c29709514524badf7fd986c08d17e4ec6a2ba1dd4d02831c2a2a817f4a1424,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-07-01_2026-08-01.jsonl.gz,376119,8fdf2550a99a95e18f8a4408c30b3acab2ddafe138be065ef7f49a16e9ff8073,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-08-01_2026-09-01.jsonl.gz,529174,2b94d13a2db3a1e681d002a552244de54723145dda55621e2fb6e91c2f7ccc85,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-09-01_2026-10-01.jsonl.gz,324072,bd19a1cd2db6b025b6f59741632650eb4d528060d6eb2f193ae84a7546edc667,,2026-11-15
+reddit-arcticshift/ethereum_comments_2026-10-01_2026-11-01.jsonl.gz,356228,8db47cd0bd89d95883e4750961d5dbf3280fa0c5ecce019331e9680e44d9df0d,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-04-01_2026-05-01.jsonl.gz,63005,f3cba88f02a4f7f2bd3eda70443a66effad03126b946a6b28df66b2dff7f627e,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-05-01_2026-06-01.jsonl.gz,45285,cfc2c1874cd1783ba0b2c5b85b2a7a869800683f30b77a5e0e19c4c19c121477,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-06-01_2026-07-01.jsonl.gz,59304,74eac6c267c7cb1c80d104b6bb3a090d64e8679bfbc4adf23e3bde4a4646678a,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-07-01_2026-08-01.jsonl.gz,34254,6ac6772c081b5f1c6c083f34faad0439747d2b5fefafe8ef6cbdee77c1269119,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-08-01_2026-09-01.jsonl.gz,27758,4d0c237e1718e57856213a8fb8dd408c4da4625a313bfec070b473a2734c0b98,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-09-01_2026-10-01.jsonl.gz,22687,95e63245e87be9a5b82e27782d31d2206918d793006db33771781935407e61a3,,2026-11-15
+reddit-arcticshift/ethereum_posts_2026-10-01_2026-11-01.jsonl.gz,19077,f4880b564e35fc31f682199265f767aaa3857fb648c2e7d111c6738fd70c7f96,,2026-11-15
 reddit-arcticshift/pennystocks_comments_2026-04-01_2026-05-01.jsonl.gz,1578943,b0d12ee06ac5df66dc39ad811c8fe801b30644f325de989bde45f6b34eb8294e,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-25
 reddit-arcticshift/pennystocks_comments_2026-05-01_2026-06-01.jsonl.gz,1915129,0aa8ac9c16de4fe536f9f200f423e6848546f0d388d00fbcc6e6bf99e8ca910a,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-25
 reddit-arcticshift/pennystocks_comments_2026-06-01_2026-07-01.jsonl.gz,1529176,46d7dc0929408b988e4337aa25e1bf8c1a36522ad42ac910e7e890326a2c397f,https://arctic-shift.photon-reddit.com/api (src/reddit_pilot.py),2026-10-25

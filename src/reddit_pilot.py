@@ -24,7 +24,8 @@ API = "https://arctic-shift.photon-reddit.com/api"
 UA = "veri-madenciligi-research/0.1 (academic; Afyon Kocatepe University)"
 
 # pilot (Eylül 2026): CryptoCurrency, SatoshiStreetBets, pennystocks
-SUBREDDITS = ["CryptoCurrency", "pennystocks", "Bitcoin", "CryptoMarkets", "stocks", "CryptoMoonShots"]
+SUBREDDITS = ["CryptoCurrency", "pennystocks", "Bitcoin", "CryptoMarkets", "stocks", "CryptoMoonShots",
+              "ethereum", "defi"]  # son ikisi 2026-11-15'te eklendi (docs/plans/2026-11-15-ethereum-defi-ekleme.md)
 FIELDS = {
     # API her alanı kabul etmiyor (ör. domain, is_self, permalink, removed_by_category geçersiz)
     "posts": "id,created_utc,author,author_fullname,subreddit,title,selftext,url,"
