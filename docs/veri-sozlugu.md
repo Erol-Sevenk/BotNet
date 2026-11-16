@@ -443,7 +443,7 @@ con.sql(f"""
 
 ### 7.6 `edge_turetilmis/` — Reddit kenarları
 
-TwiBot-22 §4.10 ile **aynı şema ve aynı Co-URL kuralları**; Erol'un grafik kodu iki veri setinde değişmeden çalışır. Üretim: `notebooks/09_reddit_kenar.ipynb` (aylık yenilemeden sonra yeniden çalıştır), [plan](plans/2026-11-06-reddit-kenar.md). Sayılar 2026-11-15 (Nisan–Ekim, 8 subreddit) yerel denemesinden; güncelleri `edge_turetilmis/kontrol.json`.
+TwiBot-22 §4.10 ile **aynı şema ve aynı Co-URL kuralları**; Erol'un grafik kodu iki veri setinde değişmeden çalışır. Üretim: `notebooks/09_reddit_kenar.ipynb` (aylık yenilemeden sonra yeniden çalıştır), [plan](plans/2026-11-06-reddit-kenar.md). Sayılar 2026-11-15 (Nisan–Ekim, 8 subreddit) yerel denemesinden, 2026-11-16 Colab çalıştırmasıyla bire bir aynı; güncelleri `edge_turetilmis/kontrol.json`.
 
 ```python
 redge = f"read_parquet('{R}/edge_turetilmis/*/*.parquet', hive_partitioning=true)"
@@ -604,7 +604,8 @@ Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkle
 | Dosya | Pencere (UTC) | Satır | Gönderi | Yazar | Boyut |
 |---|---|---:|---:|---:|---:|
 | `url_2026-10-29_2026-11-05.parquet` | 2026-10-29 15:20 → 2026-11-05 16:00 (pilot) | 6.564.021 | 5.948.886 | 496.695 | 492 MB |
-| `url_2026-11-05_2026-12-01.parquet` | 2026-11-05 16:00 → 2026-12-01 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
+| `url_2026-11-05_2026-11-18.parquet` | 2026-11-05 16:00 → 2026-11-18 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
+| `url_2026-11-18_2026-12-01.parquet` | 2026-11-18 00:00 → 2026-12-01 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
 
 ```python
 shutil.copytree(processed / "bluesky", "/content/bluesky", dirs_exist_ok=True)

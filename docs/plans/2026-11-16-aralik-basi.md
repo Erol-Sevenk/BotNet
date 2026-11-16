@@ -1,0 +1,55 @@
+# Plan — Aralık Başı İşleri (2026-11-16)
+
+**Durum:** Derleme (Faruk'un isteği, 2026-11-16). Yeni karar içermez; adımlar aşağıdaki onaylı planlardan toplandı. Çelişki olursa kaynak plan geçerlidir.
+
+| Konu | Kaynak |
+|---|---|
+| Bluesky toplama bitişi (2026-12-01T00:00 UTC) | `2026-10-29-bluesky-pilot.md` (ilerleme), ekip kararı 2026-11-10 |
+| Aylık Reddit yenilemesi (ay bitimi + 36 saat) | `2026-10-24-reddit-asil-toplama.md` |
+| Kasım'ın 8 subreddit'le inmesi | `2026-11-15-ethereum-defi-ekleme.md` |
+| 09'un Kasım verisiyle yeniden çalışması | `2026-11-06-reddit-kenar.md` |
+| Kısa link açma | `2026-11-06-kisaltici-acma.md` |
+| Yeni yazarların hesap yaşı | `2026-11-06-reddit-hesap-yasi-tum.md` |
+
+Betikler sistem Python 3.11'iyle çalışır (`.venv`'de `duckdb` yok).
+
+## Aralık'tan önce
+- Bilgisayar **24 saatten uzun** uykuda/kapalı kalmamalı: Jetstream ~24 saat geri sarar, daha uzun boşluk geri alınamaz.
+- Hesap yaşı kuyruğu bitmiş olmalı (tahmin 18–19 Kasım). Bitmediyse 6. adımda durdurulur.
+- ✅ 2026-11-16 — `417ce3c` push edildi, 06 + 09 Colab'da 8 subreddit'le çalıştı (sayılar yerel denemeyle aynı). **Erol 16 Kasım haftasında graf kurmaya ve model eğitmeye başlıyor** (Faruk, 2026-11-16); Drive'daki kenarlar artık 8 subreddit'lik.
+- Erol'a önceden haber: Aralık başında Reddit tabloları bir ay büyür, `reddit_bluesky` kenarı yeniden üretilir (şu an yalnız ~2,5 günlük ortak dönem). Takma kimlikler değişmez; kenar ve yazar sayıları değişir.
+
+## A. 1 Aralık — Bluesky kapanışı (03:00 TR sonrası)
+1. **Bitiş kontrolü:** `python src/bluesky_pilot.py status` → son olay dakikası `2026-11-30T23:59`, kapsama. Süreç bitiş zamanında kendisi çıkar.
+2. **Görevi kapat:** `Disable-ScheduledTask -TaskName "VeriMadenciligi-BlueskyPilot"`. Kapatılmazsa saatlik tetikleyici toplayıcıyı her saat yeniden açar (pilotta oldu).
+3. **Kısa link son turu:** 04:00 TR görevi son Bluesky linklerini kendiliğinden tarar. Logda `bitti` + `export` + `Drive'a kopyalandı` görülür, `python src/resolve_shorteners.py status` ile `sırada` 0 doğrulanır. Sonra görev devre dışı bırakılır (yeni link gelmeyecek).
+4. **Parquet (iki pencere):** `export` pencereyi tümüyle belleğe okuduğu için ikiye bölünür (karar aşağıda):
+   - `python src/bluesky_pilot.py export 2026-11-05T16:00 2026-11-18T00:00` → `url_2026-11-05_2026-11-18.parquet`
+   - `python src/bluesky_pilot.py export 2026-11-18T00:00 2026-12-01T00:00` → `url_2026-11-18_2026-12-01.parquet`
+
+   Çıktı `data/processed/bluesky/`. Her dosyanın satır / yazar / kısaltıcı sayıları not edilir; iki dosyanın satır toplamı penceredeki satır sayısıyla karşılaştırılır.
+5. **Drive:** iki dosya `İŞLENMİŞ/bluesky/`'ye elle kopyalanır (`export` kopyalamıyor), SHA-256 ile doğrulanır. MANIFEST'e girmez.
+
+## B. 2 Aralık 15:00 TR (12:00 UTC) sonrası — Reddit Kasım
+Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan dosyayı atlar.
+
+6. **İndirme:** HesapYasi görevi çalışıyorsa durdurulur → `python src/reddit_pilot.py 2026-11-01 2026-12-01` → 16 dosya (8 subreddit × gönderi/yorum). Hata ve boş dosya kontrolü.
+7. **Kayıt:** `python src/manifest.py update` (+16 satır) → `verify` → commit → push (Faruk'a sorulur; 06 yeni MANIFEST'i ister).
+8. **Drive:** 16 dosya `HAM/reddit-arcticshift/`'e (114 → 130), SHA-256 ile doğrulanır.
+9. **Hesap yaşı:** görev yeniden başlatılır; Kasım'ın yeni yazarları kendiliğinden sıraya girer, bitince `İŞLENMİŞ/reddit_hesap_yasi.parquet` güncellenir.
+
+## C. Sonra — birleştirme ve belgeler
+10. **Colab (Faruk):** 06 (130 dosya), ardından 09. 09'un girdileri: `reddit_temiz/`, `bluesky/url_*.parquet` (üç dosya), `kisaltici.parquet` → 3. ve 5. adım bitmeden çalıştırılmaz. `reddit_bluesky` kenarı son hâlini alır (ortak dönem 29 Eki–30 Kas).
+11. **Pilot raporu:** `python src/bluesky_pilot.py report` → `docs/bluesky-pilot-raporu.md` sayıları güncellenir (Reddit tarafı artık 1–5 Kasım'ı da içerir; pilot planının 4. adımı böyle kapanır, kısmi dosya indirmeye gerek kalmaz).
+12. **Belgeler:** veri sözlüğü §7 (Kasım sayıları), §7.6 (kenar sayıları ve ~2,5 günlük dönem uyarısı), §9 (iki yeni dosyanın satırları); `kararlar.md`'ye Bluesky bitiş kararı (2026-11-10 ekip kararı, henüz yazılmadı); kaynak planların ilerleme satırları.
+13. **Erol'a bildirim:** yeni kenar sayıları ve `reddit_bluesky`'nin son hâli (taslak hazırlanır, Faruk gönderir).
+
+## Açık noktalar (karar Faruk'ta)
+- **Kasım'ın tamamı için Bluesky raporu:** `report` pilot penceresine sabit. Tam dönem sayıları istenirse kod değişikliği gerekir → ayrı plan.
+
+## Kararlar
+- **`export` iki pencereyle çalışır** (Faruk, 2026-11-16): 5–18 Kasım ve 18 Kasım–1 Aralık. Tek pencere ~22–23 M satır olurdu (tahmin; pilot 6,56 M), bellek sınırda. Kod değişmez; ekip `url_*.parquet` olarak birleşik okuduğu için kimsenin kodu etkilenmez. Veri sözlüğü §9'da iki satır.
+- **`bluesky.sqlite` saklanır** (Faruk, 2026-11-16). Parquet'in tek kaynağı (Colab'da yeniden üretilemez), bitişte ~8–9 GB. Gerçek DID içerdiği için yalnız Faruk'un bilgisayarında kalır; Drive'a ve ekibe gitmez.
+
+## İlerleme
+- (henüz başlamadı)

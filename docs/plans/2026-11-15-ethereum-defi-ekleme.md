@@ -48,4 +48,5 @@ Kazanç 7 günlük örnekte ölçüldü (en fazla 10 çift). 7 aylık gerçek ka
 - ✅ 2026-11-15 — **Hesap yaşı:** kuyruk 205.138 yazara çıktı (+6.061), 49.556 sırada.
 - ✅ 2026-11-15 — **Kısa linkler:** gece görevinin kuyruğu yalnız Bluesky linklerinden kuruluyor (`resolve_shorteners.scan`); Reddit'ten beslenmiyor. 09 için bekleme gerekmez.
 - ✅ 2026-11-15 — **6 Belgeler:** veri sözlüğü §7 (yerel deneme sayıları), `kararlar.md` madde 12, `veri-kaynaklari.md`, asıl toplama planına ek not.
-- ⏳ **5 Colab (Faruk):** 06, ardından 09. Beklenen sayılar yukarıdaki tablo. Sonra Erol'a bildirim.
+- ✅ 2026-11-16 — **5 Colab (Faruk):** push edildi (`417ce3c`), 06 (1,5 dk) ve 09 (0,9 dk) çalıştı. Tablodaki bütün sayılar yerel denemeyle bire bir aynı; 112 dosya, manifest farkı 0, tekrar ID 0, takma kimlik çakışması 0, koordinasyon aralığı 442 sn. Çıktılar Drive `İŞLENMİŞ/reddit_temiz/`'de.
+- ⏳ Erol'a bildirim (Faruk gönderir).
