@@ -157,4 +157,4 @@ Homofili (gözlenen / beklenen, tekil çift): bot→bot 1,82–2,31, insan→ins
 
 ## Sonraki adım
 
-Temizlik / özellik planı (ayrı plan): ortak özellik kümesi (bütün gruplarda dolu alanlar), dışlananlar (`crawled_at`, `updated`, toplama anına göre hesap yaşı, NULL göstergeleri, tweet sayaçları, U+FFFD), `favourites_count` ile / olmadan iki sürüm, kısayol tablosunun model raporuna eklenmesi.
+✅ Temizlik / dış test katmanı yapıldı (2026-11-19): `İŞLENMİŞ/cresci17_temiz/`, [plan](plans/2026-11-19-cresci-temizlik.md), veri sözlüğü §8.7. Ortak özellik kümesi (ana / kısayol riskli), TwiBot ile ortak 134 hesap çıkarıldı (14.234 dış test), kısayol tablosu `kontrol.json`'da: toplama alanları ve `favourites_count` olmadan da derinlik 3 ağaç tüm botlarda 0,91.

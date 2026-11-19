@@ -44,8 +44,10 @@ def one(con, sql: str):
     return con.execute(sql).fetchall()[0][0]
 
 
-def users(con, src: Path, out: Path, report: dict) -> None:
-    con.execute(f"CREATE OR REPLACE TEMP VIEW raw_user AS SELECT * FROM read_parquet({q(src / 'user.parquet')})")
+def users(con, src: Path, out: Path, report: dict, skip: tuple = ()) -> None:
+    """skip: çıktıya alınmayacak sütunlar (Cresci: toplama zamanı)."""
+    exclude = f" EXCLUDE ({', '.join(map(ident, skip))})" if skip else ""
+    con.execute(f"CREATE OR REPLACE TEMP VIEW raw_user AS SELECT *{exclude} FROM read_parquet({q(src / 'user.parquet')})")
     select = []
     for col, typ, *_ in con.execute("DESCRIBE raw_user").fetchall():
         c = ident(col)

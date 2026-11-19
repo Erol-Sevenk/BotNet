@@ -19,6 +19,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   reddit_temiz/     post.parquet · comment.parquet · author.parquet · url.parquet · kontrol.json   (§7)
                     edge_turetilmis/   (§7.6)
   cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
+  cresci17_temiz/   user.parquet · user_features.parquet · label.parquet · kontrol.json   (§8.7; dış test için bunu kullan)
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
   kisaltici.parquet   (§10)
   reddit_hesap_yasi.parquet   (§7.7)
@@ -595,6 +596,29 @@ Doğru tanınma: genuine %84,5, social #1 %7,8, #2 %17,2, #3 %51,1, traditional 
 - **Kontrol (`kontrol.json`):** zip SHA-256'sı `MANIFEST.csv` ile eşleşti; alan sayısı uymayan satır 0; tekrar ID 0; okunamayan tarih 0; Python `csv` ve DuckDB satır sayıları eşit. Genuine `tweets.csv` MySQL dökümü (`bicim: mysql_dokumu`); 437.586 tweet'in metnindeki satır sonu silindi.
 - **Yeniden üretim:** `notebooks/07_cresci_parquet.ipynb` — **yalnız Faruk** (ham zip `MyDrive/cresci-2017-ham/`, ortak `HAM/`'da değil). EDA: `notebooks/08_cresci_eda.ipynb` (herkes; `İŞLENMİŞ/cresci17` yeter), sonuçlar `İŞLENMİŞ/eda/cresci/cresci_eda_sonuclar.json`.
 
+### 8.7 `cresci17_temiz/` — dış test katmanı
+
+TwiBot temiz katmanıyla aynı biçim: TwiBot-22'de eğitilen modeli Cresci'de **yeniden eğitmeden** çalıştırmak için. Üreten: `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` ([plan](plans/2026-11-19-cresci-temizlik.md)).
+
+```python
+C = processed / "cresci17_temiz"
+test = con.sql(f"""SELECT * FROM '{C}/user.parquet' JOIN '{C}/user_features.parquet' USING (id)
+                   JOIN '{C}/label.parquet' USING (id) WHERE dis_test""")
+```
+
+- **`user.parquet`** (14.368 satır): §8.1'deki sütunlar, TwiBot kurallarıyla (§4.1; metin kırpma, `''`/`'None'`/`'null'` → NULL, 2006 öncesi tarih → NULL + `tarih_gecersiz`). **`crawled_at`, `updated` yok** (etiketi tek başına veriyor). Gerçek veride NULL'a çevrilen değer ve geçersiz tarih çıkmadı.
+- **`user_features.parquet`**: §4.2'deki 11 özellik, aynı formülle. Referans tarih 2015-11-30 (Cresci'deki en yeni açılış); TwiBot-22'nin 2022-03-14'ünden farklı → `hesap_yasi_gun` iki veri setinde aynı ölçekte değil.
+- **`label.parquet`**: §8.2'deki sütunlar + `twibot22_ortak`, `twibot20_ortak` (aynı ID TwiBot `user.parquet`'te var; etiketsiz destek hesapları dahil) ve **`dis_test`** (ikisinde de yok). 124 + 18 − 8 (ikisinde de) = **134 hesap çıkarılır, 14.234 dış test** (genuine 102, traditional #4 20, diğer gruplar 0–4).
+- **Ortak özellik kümesi** (`kontrol.json` → `ozellik_kumesi`):
+
+| Liste | Özellikler | Kullanım |
+|---|---|---|
+| `ana` | `followers_count`, `following_count`, `tweet_count`, `listed_count` (user) · `takipci_takip_orani`, `takip_siniri`, `varsayilan_resim`, `kullanici_adi_uzunluk`, `kullanici_adi_rakam_orani`, `ad_uzunluk` (features) | Dış testin ana sonucu. Kaynak sütun her grupta ≥ %90 dolu (betik kontrol eder) |
+| `kisayol_riskli` | `hesap_yasi_gun`, `acilis_yili`, `aciklama_var`, `konum_var`, `link_var` | Açılış dönemi grubun toplandığı dönemi, boşluk göstergeleri toplama biçimini taşıyor (social #2'de açıklama / konum / link ~%100 boş). Eklenirse sonuç **ayrı** raporlanır |
+
+  `favourites_count` TwiBot-22'de yok; yalnız Cresci içi literatür karşılaştırmasında ile/olmadan iki sürüm (§8.5).
+- **Kısayol tablosu** (`kontrol.json` → `kisayol_derinlik3_dengeli`; derinlik 3 ağaç, 5 katlı ÇD, dengeli doğruluk, `dis_test` hesapları): `ana` ile tüm botlar × genuine **0,907** (ana + riskli 0,919); grup bazında social #3 0,844 ile traditional #2 0,992 arası. Toplama alanları ve `favourites_count` olmadan da sığ bir ağaç Cresci'yi büyük ölçüde ayırıyor → Cresci dış test skoru bu tabloyla birlikte raporlanır.
+
 ## 9. Bluesky — `bluesky/`
 
 Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkleri**: gönderi metni, takip ve yanıt bilgisi yok. Toplama Faruk'un bilgisayarında sürekli çalışıyor (`src/bluesky_pilot.py run`); dosyalar dönem dönem `export` ile üretilip Drive'a konur. Kaynak, saklanan alanlar ve kurallar: [veri kaynakları §7](veri-kaynaklari.md). Pilot bulguları: [Bluesky pilot raporu](bluesky-pilot-raporu.md).
@@ -674,6 +698,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Reddit temiz katmanı (`reddit_temiz/`) | `src/reddit_parquet.py`, `notebooks/06_reddit_parquet.ipynb` | `0395603` |
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
+| Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | bu sürüm |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |
 | Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | `9751e73` |
