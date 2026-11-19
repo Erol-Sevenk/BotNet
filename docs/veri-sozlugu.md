@@ -18,6 +18,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   twibot_ortak_hesap.parquet
   reddit_temiz/     post.parquet · comment.parquet · author.parquet · url.parquet · kontrol.json   (§7)
                     edge_turetilmis/   (§7.6)
+                    zayif_etiket.parquet · zayif_etiket_kontrol.json   (§7.8; ⛔ modele özellik değil)
   cresci17/         user.parquet · label.parquet · tweet.parquet · crowdflower.parquet · crowdflower_cevap.parquet · kontrol.json   (§8)
   cresci17_temiz/   user.parquet · user_features.parquet · label.parquet · kontrol.json   (§8.7; dış test için bunu kullan)
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
@@ -481,6 +482,43 @@ Reddit genelinde (subreddit filtresi yok) yazarın ilk yorum ve ilk gönderi zam
 - Tablo büyürken eksik yazar = henüz sorgulanmadı (`durum` yok); `LEFT JOIN` kullan.
 - Zayıf etiket sinyali ("genç hesap + yüksek hız") olarak kullanılırsa modele özellik olarak verilmez (döngüsellik kuralı).
 
+### 7.8 `zayif_etiket.parquet` — zayıf etiket skoru (`reddit_temiz/` içinde, 205.114 satır)
+
+Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (karar 4, 7; [veri kaynakları → Bot etiketleri](veri-kaynaklari.md)). Reddit'te bu bir "bot" etiketi değil, **"şüpheli / koordineli hesap"** işaretidir. Üretim: `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` ([plan](plans/2026-11-19-zayif-etiket.md)); aylık yenilemeden sonra yeniden çalıştır.
+
+> ⛔ **Döngüsellik:** bu tablonun hiçbir sütunu modele özellik olarak verilmez. Sinyali üreten bilgi de verilmez: skorla etiketlenmiş bir değerlendirmede model link alan adlarını (MetaMask), Reddit genelindeki hesap yaşını (§7.7), kopya metin eşleşmesini ve `co_url` / `es_zamanli` kenarlarını görmemeli — ya da görüyorsa sonuç "sinyali yeniden üretti" diye ayrı raporlanır.
+
+| Sütun | Tür | Tanım |
+|---|---|---|
+| `author_id` | VARCHAR | Yazar (`r_…`; `author.parquet` ile aynı) |
+| `s_zararli_link` | BOOLEAN | MetaMask `eth-phishing-detect` kara listesindeki bir alan adına (veya üst alan adına; beyaz liste hariç) link vermiş **ya da** OSINT arşivinde birebir eşleşen URL. Kısa linkler açılmış hedefle (§10) |
+| `s_genc_hizli` | BOOLEAN | Veride ilk görüldüğünde hesap yaşı (§7.7) ≤ 30 gün **ve** veride ilk–son arası günlük ≥ 5 içerik **ve** ≥ 5 içerik |
+| `s_kopya_metin` | BOOLEAN | Normalize (küçük harf, harf/rakam dışı → boşluk) ≥ 80 karakterlik bir metni ≥ 3 farklı yazarla paylaşıyor; moderatör yorumları ve bot adlı hesaplar sayılmaz |
+| `s_koordinasyon` | BOOLEAN | `es_zamanli` kenarı **veya** ağırlığı ≥ 2 `co_url` kenarı (§7.6) |
+| `skor`, `supheli` | INTEGER, BOOLEAN | Dört sinyalin toplamı (0–4); `skor >= 2` |
+| `icerik`, `yas_gun_ilkte`, `gunluk_icerik` | | Gönderi + yorum; veride ilk görüldüğünde hesap yaşı (gün; 5 yazarda NULL); günlük içerik |
+| `metamask_alan_adi`, `osint_url` | BIGINT | Eşleşen farklı alan adı / URL sayısı |
+| `kopya_max_yazar` | BIGINT | Yazarın kopya metinlerinden en çok yazarla paylaşılanın yazar sayısı (≥ 2 ise dolu, eşik 3) |
+| `es_zamanli_kenar`, `co_url_kenar`, `co_url_max_agirlik` | BIGINT | Koordinasyon kenarları |
+| `bot_adi` | BOOLEAN | `ad_bot_kalibi` (§7.3): skora **girmez**; altın setteki `otomatik_zararsiz` kontrol grubu |
+| `kaldirilma_orani` | DOUBLE | İçeriğin moderasyonla kaldırılan payı: skora **girmez**, yalnız doğrulama (AutoMod'un hesap yaşı kuralları nedeniyle `s_genc_hizli`'den bağımsız değil) |
+
+**Nisan–Ekim sayıları (2026-11-19):**
+
+| | Yazar | Kaldırılma oranı / taban (≥ 5 içerik) |
+|---|---:|---:|
+| `s_zararli_link` | 186 (MetaMask 186, OSINT 0; 29 alan adı) | 1,98× |
+| `s_genc_hizli` | 453 | 5,35× |
+| `s_kopya_metin` | 323 | 1,79× |
+| `s_koordinasyon` | 252 (`es_zamanli` 159, `co_url` ≥ 2: 131) | 1,21× |
+| **şüpheli (skor ≥ 2)** | **91** (skor 1: 1.032) | 1,94× |
+| `bot_adi` | 140 (1'inde sinyal var) | 0,65× |
+
+- **Örtüşme az ve tek yönlü:** 91 şüphelinin 79'u `s_zararli_link` + `s_kopya_metin`. Kara listedeki linklerin çoğu üç alan adı ailesinde (`switcher.finance`/`.fi` 87 yazar, `flips.fi` 63, `covert.exchange` 15), büyük kısmı r/defi yorumlarında, Haziran–Temmuz'da yoğun → büyük olasılıkla tek kampanya: aynı şablon metin + kara listedeki link (metinden linkler silinince de örtüşme sürüyor; iki ayrı davranış). Şüpheli kümesi bu kampanyaya baskın; altın sette alan adı ailesi başına üst sınır konur.
+- **Doğrulama:** kaldırılma oranı her sinyalde tabanın üstünde (en çok `s_genc_hizli`; ama orada AutoMod'un yaş kuralları da etkili). Kampanya hesapları moderasyonla kaldırılmamış (%2,4 ≈ taban) → kaldırılma tek başına zayıf bir doğrulama.
+- **Eşik duyarlılığı** (`zayif_etiket_kontrol.json` → `esik_duyarlilik`): yaş ≤ 90 gün → 589; günlük ≥ 10 → 111; kopya ≥ 5 yazar → 172; `co_url` ≥ 1 → 1.850, ≥ 3 → 189.
+- Kasım verisiyle (Aralık başı) yeniden üretilir; OSINT arşivi Kasım'ı tam kapsar ama beklenen eşleşme yine ~0 ([veri kaynakları §5](veri-kaynaklari.md)).
+
 ## 8. Cresci-2017 — `cresci17/`
 
 Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/3041021.3055135): 9 grup, 14.368 Twitter hesabı, 12,2 M tweet. Yazarın paylaştığı **tam sürüm** (Botometer kopyasında genuine tweet'leri kesikti; [tam veri planı](plans/2026-11-02-cresci-tam-veri.md)). Dönüşüm: `src/cresci_to_parquet.py`, [Cresci planı](plans/2026-11-02-cresci-17.md). Bulgular ve gerekçeler: [Cresci EDA raporu](cresci-eda-raporu.md).
@@ -698,7 +736,8 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Reddit temiz katmanı (`reddit_temiz/`) | `src/reddit_parquet.py`, `notebooks/06_reddit_parquet.ipynb` | `0395603` |
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
-| Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | bu sürüm |
+| Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | `aca6519` |
+| Reddit zayıf etiket skoru (`reddit_temiz/zayif_etiket.parquet`) | `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` | bu sürüm |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |
 | Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | `9751e73` |

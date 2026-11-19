@@ -116,7 +116,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Zayıf etiket = bağımsız sinyaller**, en az ikisi uyuşan hesap "şüpheli":
   | Sinyal | Gösterdiği | Kaynak |
   |---|---|---|
-  | OSINT arşivindeki zararlı URL'yi paylaşmış | Dolandırıcılık | `url_archive.sqlite` (+ kısaltıcı açma) |
+  | Kripto oltalama alan adına / OSINT arşivindeki URL'ye link vermiş | Dolandırıcılık | MetaMask `eth-phishing-detect` + `url_archive.sqlite` (+ kısaltıcı açma); OSINT eşleşmesi pratikte 0 (§5) |
   | Genç hesap + yüksek gönderi hızı | Toplu açılmış hesap | `src/reddit_author_age.py` |
   | Çok hesapta neredeyse aynı metin | Kopyala-yapıştır kampanyası | Ham veri |
   | Kısa Δt içinde aynı linki paylaşan grup | Koordinasyon | Co-URL (`src/graph/`) |
@@ -125,6 +125,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Döngüsellik kuralı:** etiketi üreten sinyal modele özellik olarak verilmez (ör. etiket OSINT eşleşmesiyse model URL bilgisini görmez).
 - Askıya alınma/silinme sinyali güçlü olurdu; Reddit API reddedildiği için erişim yolu doğrulanacak.
 - Ekip onayı 2026-10-25, danışman onayı 2026-10-28 (`docs/kararlar.md`). Elle etiketleme o hafta görevli üyede.
+- **Uygulama (2026-11-19):** `reddit_temiz/zayif_etiket.parquet` (veri sözlüğü §7.8, [plan](plans/2026-11-19-zayif-etiket.md)). Nisan–Ekim: 91 şüpheli (skor ≥ 2), 1.032 tek sinyalli.
 
 ## 4. X API Canlı Veri — Maliyet Hesabı ✅
 
@@ -167,6 +168,9 @@ Varsayım: her 2 posttan 1'i farklı yazar (benzersiz yazar oranı 0,5).
 | OpenPhish Community | `feed.txt` (yalnız URL listesi), 12 saatte bir güncellenir | Anahtarsız; Terms of Use geçerli | ✅ |
 | OpenPhish Academic | Gerçek zamanlı feed + metadata + 30 günlük arşiv, 60 gün erişim (uzatılabilir) | Akademik e-postadan başvuru; kontenjan sınırlı, tek başvuru; yalnız onaylanırsa yanıt | ✅ |
 | PhishTank | `online-valid` (CSV/JSON/XML), saatlik güncelleme | Anahtarsız günde birkaç indirme; **2020'den beri yeni kayıt kapalı** (ikincil kaynak) → app key alınamıyor | ✅ / ⚠️ |
+| MetaMask `eth-phishing-detect` | `src/config.json`: kripto oltalama alan adı kara listesi (121.603) + beyaz liste (59) + benzer yazım listesi; geçmişi kapsar | GitHub, anahtarsız; lisans **DBAD Public License 1.2** (serbest kullanım, atıf: MetaMask/eth-phishing-detect). Commit `86642e9`'a sabit (2026-11-19), SHA-256 `src/reddit_weak_labels.py`'de | ✅ |
+
+**Zayıf etiket için OSINT beslemeleri işe yaramıyor (ölçüm 2026-11-19, [zayıf etiket planı](plans/2026-11-19-zayif-etiket.md)):** URLhaus / OpenPhish / PhishTank ile Reddit (22–31 Ekim örtüşmesi dahil) birebir eşleşme 0; Bluesky'nin aynı dönemdeki 4,4 M tekil linkinden 9. Beslemeler kripto değil (PhishTank hedefleri Allegro, IRS, Amazon; URLhaus'un %19'u IP) ve yalnız o an açık adresleri veriyor. Kripto dolandırıcılık sinyalinin kaynağı MetaMask listesi (Reddit'te 29 alan adı, 186 yazar).
 
 **Not:** Feed'ler anlık görüntüdür; tarihli dosya adıyla saklanır (`feed_YYYY-AA-GG.txt`). Düzenli çekim: `src/collect_feeds.py` (günde 2 kez, Görev Zamanlayıcı — `src/register_feed_task.ps1`) → `data/interim/url_archive.sqlite` (`urls`: url, source, listed_at, first_seen, last_seen, threat, tags; `runs`: çalıştırma kaydı). Zamanlar UTC. İlk çalıştırma 22.10.2026: URLhaus 35.330, OpenPhish 300, PhishTank 58.519 URL. Toplayıcı yalnız Faruk'un bilgisayarında çalışır (ekipte tek arşiv); her çalıştırmanın sonunda `url_archive.sqlite` ve `vt_domains.sqlite` (VirusTotal önbelleği → kota tasarrufu) tutarlı anlık görüntü olarak Drive'a kopyalanır: `02_Veri/HAM/osint-feeds/` (`.env` → `DRIVE_EXPORT_DIR`, Drive for Desktop).
 
