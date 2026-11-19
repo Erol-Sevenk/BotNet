@@ -201,7 +201,7 @@ def card_data(con, ids: list) -> dict:
         SELECT id, author_id, created_at, subreddit, 'yorum', NULL, CASE WHEN metin_durumu = 'dolu' THEN body END,
                metin_durumu, NULL
         FROM comment WHERE author_id IS NOT NULL""")
-    oge = con.execute("SELECT * FROM tum_oge WHERE author_id IN (SELECT author_id FROM secilen) ORDER BY created_at").df()
+    oge = con.execute("SELECT * FROM tum_oge WHERE author_id IN (SELECT author_id FROM secilen) ORDER BY created_at, id").df()
     ozet = {r[0]: r[1:] for r in con.execute(
         "SELECT author_id, gonderi, yorum FROM author WHERE author_id IN (SELECT author_id FROM secilen)").fetchall()}
     saat = con.execute("""SELECT author_id, isodow(created_at) - 1, hour(created_at), count(*) FROM tum_oge
@@ -235,7 +235,7 @@ def card_data(con, ids: list) -> dict:
             SELECT DISTINCT s.author_id, o.author_id, o.kaynak_id, 'aynı link: ' || regexp_replace(s.n, '[?#].*$', ''), 1
             FROM (SELECT DISTINCT author_id, n FROM link WHERE author_id IN (SELECT author_id FROM secilen)) s
             JOIN ortak_link USING (n) JOIN link_oge o ON o.n = s.n AND o.author_id <> s.author_id)
-        SELECT x.kart, x.diger, x.neden, x.oncelik, t.created_at, t.subreddit, t.baslik, t.metin, t.durum
+        SELECT x.kart, x.diger, x.neden, x.oncelik, t.id, t.created_at, t.subreddit, t.baslik, t.metin, t.durum
         FROM (SELECT * FROM metin_es UNION ALL SELECT * FROM link_es) x JOIN tum_oge t ON t.id = x.id""").df()
 
     cards = {a: {"oge": [], "saat": [[0] * 24 for _ in range(7)], "linkler": [], "baglam": []} for a in ids}
@@ -248,7 +248,7 @@ def card_data(con, ids: list) -> dict:
         posts = spread(posts, MAX_GONDERI)
         comments = spread(comments, MAX_ICERIK - len(posts))
         c = cards[a]
-        c["oge"] = pd.concat([posts, comments]).sort_values("created_at").to_dict("records")
+        c["oge"] = pd.concat([posts, comments]).sort_values(["created_at", "id"]).to_dict("records")
         c["oge_toplam"] = len(g)
         c["subreddit"] = g.subreddit.value_counts().to_dict()
         c["ilk"], c["son"] = g.created_at.min(), g.created_at.max()
@@ -263,7 +263,8 @@ def card_data(con, ids: list) -> dict:
         c["yanit_verdigi"], c["yanit_alan"] = yanit.get((a, "verdigi"), 0), yanit.get((a, "alan"), 0)
         b = baglam_rows[baglam_rows.kart == a]
         if len(b):
-            b = b.assign(_k=b.diger.map(lambda d: anahtar(d, a))).sort_values(["oncelik", "_k"])
+            # bağ kırıcılar: aynı diğer hesabın birden çok öğesi / aynı saniyedeki öğeler → sonuç satır sırasına bağlı kalmasın
+            b = b.assign(_k=b.diger.map(lambda d: anahtar(d, a))).sort_values(["oncelik", "_k", "created_at", "id", "neden"])
             b = b.drop_duplicates("diger").head(MAX_BAGLAM)
             c["baglam"] = b.to_dict("records")
     return cards
