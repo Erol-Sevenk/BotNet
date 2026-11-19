@@ -1,23 +1,27 @@
 # Reddit Hesap Etiketleme Kılavuzu (altın set)
 
-**Sürüm 0.1 (2026-11-06, taslak)** · Plan: [plans/2026-11-06-altin-set.md](plans/2026-11-06-altin-set.md)
+**Sürüm 0.2 (2026-11-19)** · Plan: [plans/2026-11-06-altin-set.md](plans/2026-11-06-altin-set.md), [defter planı](plans/2026-11-19-altin-set-defteri.md)
 Deneme turundan sonra güncellenir; her değişiklik sonundaki sürüm notlarına yazılır, etiketlerde kılavuz sürümü saklanır.
 
 ## 1. Ne yapıyoruz?
-Her kart bir Reddit hesabını gösterir: Nisan–Ekim 2026 arasında 6 kripto/borsa subreddit'inde yazdıkları, paylaştığı linkler ve zamanlar. Senden istenen, hesabın **bu dönemdeki davranışına** bakıp beş etiketten birini seçmen.
+Her kart bir Reddit hesabını gösterir: Nisan–Ekim 2026 arasında 8 kripto/borsa subreddit'inde yazdıkları, paylaştığı linkler ve zamanlar. Senden istenen, hesabın **bu dönemdeki davranışına** bakıp beş etiketten birini seçmen.
 
-- Hesabın kim olduğunu bulmaya çalışma. Kart dışına (Reddit, Google) bakma. Herkes aynı bilgiyle karar versin.
+- Hesabın kim olduğunu bulmaya çalışma. Kart dışına (Reddit, Google) bakma; **kartlardaki linkleri tarayıcıya yazıp açma** (dolandırıcılık sitesi olabilir; kartta bilerek tıklanamaz). Herkes aynı bilgiyle karar versin.
 - Diğer etiketçiyle konuşma, onun sayfasına bakma. Anlaşmazlık bir sorun değil, ölçtüğümüz şey.
 - Emin değilsen bunu `guven` ile söyle; zorla karar verme.
 
 ## 2. Kartta neler var?
-1. **Özet:** gönderi ve yorum sayısı, subreddit'ler, ilk ve son görülme, etkin gün sayısı.
-2. **Zaman çizelgesi:** paylaşımların gün ve saat dağılımı.
-3. **İçerik:** gönderi başlıkları ve metinleri, yorumlar (en çok 50, eskiden yeniye). Kaldırılmış/silinmiş içerik "kaldırıldı" diye görünür.
-4. **Linkler:** paylaşılan dış linkler (kısa linklerin hedefiyle).
-5. **Bağlam:** yanıt verdiği ve ona yanıt veren hesap sayısı. Plandaki karara göre aynı linki/metni paylaşan diğer hesapların içerikleri.
+Kartlar tek bir dosyada (`kartlar.html`; deneme turu için `deneme_kartlar.html`, birlikte konuşacağımız 5 örnek için `ornek_kartlar.html`). Tarayıcıda aç; üstteki listeden kart numarasını seç ya da ← → tuşlarıyla geç. Dosya internete bağlanmaz; kaldığın kartı hatırlar.
 
-Kartta **yok:** hesabın gerçek adı (`r_…` takma kimlik), zayıf etiket skoru, örneklem katmanı, OSINT eşleşmesi. Bunları bilmemen bilerek.
+1. **Özet:** gönderi ve yorum sayısı, subreddit'ler, ilk ve son görülme, etkin gün, yanıt verdiği ve ona yanıt veren hesap sayısı.
+2. **Saat × gün (UTC):** paylaşımların haftanın günü ve saate göre dağılımı (koyu = çok).
+3. **İçerik:** en çok 50 öğe, eskiden yeniye; önce gönderiler (en çok 10), yorumlar dönem boyunca eşit aralıkla seçilmiş. Başlıkta "İçerik (50 / 340)" gibi toplam görünür. Kaldırılmış/silinmiş içerik "[kaldırıldı]" diye görünür; uzun metinler "…" ile kısaltılmış.
+4. **Dış linkler:** paylaşılan linkler (kısa linkler hedefiyle, "×3" = 3 kez); tıklanamaz.
+5. **Bağlam:** aynı metni ya da aynı linki paylaşan **başka** hesaplardan en çok 3 örnek ("Hesap A/B/C"). Kaç hesap olduğu bilerek yazmıyor. Bölüm boşsa ("Yok.") bu bir kanıt değil.
+
+Kartta **yok:** hesabın adı ya da takma kimliği (yalnız kart numarası), zayıf etiket skoru, örneklem katmanı, kara liste / OSINT eşleşmesi. Bunları bilmemen bilerek. Kart sırası karışık: numaradan hiçbir şey çıkmaz.
+
+**Maskeler:** `[kullanici]` (Reddit adı veya `@ad`), `[eposta]`, `[telefon]`, `t.me/[telegram]`, `wa.me/[whatsapp]`; linklerdeki parametreler (`?ref=…`) silinmiş. "Telegram'dan yaz" gibi yönlendirme maskelense de görünür: işaret olarak kullan.
 
 ## 3. Etiketler
 Tek etiket seç. Birden çoğu uyuyorsa sıra: `dolandirici` > `koordineli` > `otomatik_zararsiz` > `normal`.
@@ -65,10 +69,10 @@ Kendini bot olarak tanıtan ("I am a bot", "beep boop"), fiyat/özet/hatırlatma
 | Emin değilim, `normal` ile `koordineli` arasında | Daha olası olanı seç, `guven` = 1 |
 
 ## 5. Kayıt
-Kendi Google Sheets sayfanda, her kart bir satır: `kart_no`, `etiket`, `guven`, `not`, `sure_dk` (yaklaşık). Bir kartı sonradan değiştirirsen yalnız etiketi değiştir, notuna "değişti" yaz.
+Kendi Google Sheets sayfanda (yalnız seninle paylaşılır), her kart bir satır: `kart_no`, `etiket` (açılır liste), `guven` (1–3, açılır liste), `not`, `sure_dk` (yaklaşık). Deneme turunda `deneme` sayfasını, ana turda `ana` sayfasını doldur. Bir kartı sonradan değiştirirsen yalnız etiketi değiştir, notuna "değişti" yaz.
 
 ## 6. Gizlilik
-- Kartlar maskeli ama kişisel veri içerebilir: ekran görüntüsü alma, ekip dışına gösterme, sunumda tekil kart kullanma.
+- Kartlar maskeli ama kişisel veri içerebilir: ekran görüntüsü alma, iki etiketçi ve ekip dışında kimseye gösterme, kart dosyasını indirip başka yere kopyalama, sunumda tekil kart kullanma.
 - Metinde bir kullanıcı adı görürsen kimseyle paylaşma; Faruk'a haber ver (maskeleme kuralına eklenir).
 
 ## 7. Çalışma düzeni
@@ -77,3 +81,4 @@ Kendi Google Sheets sayfanda, her kart bir satır: `kart_no`, `etiket`, `guven`,
 
 ## Sürüm notları
 - 0.1 (2026-11-06): ilk taslak.
+- 0.2 (2026-11-19): 8 subreddit; kart dosyası ve gezinme; kart içeriği gerçek hâliyle (içerik seçimi, bağlam en çok 3 örnek, sayısız); ek maskeler; linkler tıklanamaz ve açılmaz; kayıt sayfasında açılır liste.

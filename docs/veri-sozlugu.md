@@ -24,6 +24,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
   kisaltici.parquet   (§10)
   reddit_hesap_yasi.parquet   (§7.7)
+  altin_set/        kontrol.json · kart_listesi.json · eslesme.parquet (⛔ uzlaşmaya kadar açma) · etiket.parquet   (§7.9)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
 
@@ -519,6 +520,24 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 - **Eşik duyarlılığı** (`zayif_etiket_kontrol.json` → `esik_duyarlilik`): yaş ≤ 90 gün → 589; günlük ≥ 10 → 111; kopya ≥ 5 yazar → 172; `co_url` ≥ 1 → 1.850, ≥ 3 → 189.
 - Kasım verisiyle (Aralık başı) yeniden üretilir; OSINT arşivi Kasım'ı tam kapsar ama beklenen eşleşme yine ~0 ([veri kaynakları §5](veri-kaynaklari.md)).
 
+### 7.9 `altin_set/` — elle etiketlenmiş Reddit hesapları (`İŞLENMİŞ/` kökünde)
+
+İki etiketçinin bağımsız etiketlediği ~300 hesap: zayıf etiketin ve modelin Reddit'teki **ölçümü** için; eğitim etiketi değil. Üretim: `src/gold_set.py`, `notebooks/12_altin_set.ipynb` ([plan](plans/2026-11-19-altin-set-defteri.md), [kılavuz](etiketleme-kilavuzu.md)). Nisan–Ekim verisiyle sabit (aylık yenileme seti değiştirmez).
+
+| Dosya | Ne zaman | İçerik |
+|---|---|---|
+| `kontrol.json`, `kart_listesi.json` | örneklemde | katman büyüklükleri (Y 53 · S 4 × 35 · R 100 = 293), tohum, maskeleme sayıları; kart numaraları (ana / deneme) |
+| `eslesme.parquet` | örneklemde | `kart_no`, `author_id`, `katman`, `alt_katman`, `agirlik`, `deneme`. ⛔ **Uzlaşma bitene kadar açma** (kör etiketleme) |
+| `sayfalar.json` | örneklemde | kayıt sayfalarının Google Sheets kimlikleri |
+| `uyum_deneme.json`, `uyum_ana.json` | turlardan sonra | Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar |
+| `etiket.parquet` | uzlaşmadan sonra | `kart_no`, `author_id`, `etiket_1`, `etiket_2`, `son_etiket`, `guven_1`, `guven_2`, `katman`, `alt_katman`, `agirlik`, `kilavuz_surumu` |
+| `sonuc.json` | uzlaşmadan sonra | ağırlıklı precision (sinyal başına, şüpheli kuralı; `karar_yok` hariç), R'de şüpheli prevalansı (Wilson) |
+
+- **Katmanlar:** Y = skor ≥ 2 (site ailesi başına ≤ 20; kampanya baskın olmasın), S = skor 1 (sinyal başına 35), R = ≥ 5 içerik, skor 0, bot adı değil. `agirlik` = katman büyüklüğü / seçilen: oran tahminlerinde kullan, ham oranı tek başına raporlama.
+- **Etiketler:** `dolandirici`, `koordineli`, `otomatik_zararsiz`, `normal`, `karar_yok`; "şüpheli" = `dolandirici` ∪ `koordineli`.
+- ⚠️ Kartta aynı metni / linki paylaşan hesaplardan örnek gösterildi → `s_kopya_metin` ve `s_koordinasyon` precision'ı iyimser olabilir. Örneklemi etiketçilerden biri çekti; eşleme dosyası uzlaşmaya kadar açılmadı.
+- Kartlar: `06_Etiketleme/kartlar/` (`02_Veri` dışında, yalnız etiketçilerle paylaşılır); kişisel veri içerir, rapora ve sunuma girmez.
+
 ## 8. Cresci-2017 — `cresci17/`
 
 Cresci ve ark. 2017 ("The paradigm-shift of social spambots", doi 10.1145/3041021.3055135): 9 grup, 14.368 Twitter hesabı, 12,2 M tweet. Yazarın paylaştığı **tam sürüm** (Botometer kopyasında genuine tweet'leri kesikti; [tam veri planı](plans/2026-11-02-cresci-tam-veri.md)). Dönüşüm: `src/cresci_to_parquet.py`, [Cresci planı](plans/2026-11-02-cresci-17.md). Bulgular ve gerekçeler: [Cresci EDA raporu](cresci-eda-raporu.md).
@@ -737,7 +756,8 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Cresci-2017 (`cresci17/`) | `src/cresci_to_parquet.py`, `notebooks/07_cresci_parquet.ipynb` | `79b9c36` |
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
 | Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | `aca6519` |
-| Reddit zayıf etiket skoru (`reddit_temiz/zayif_etiket.parquet`) | `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` | bu sürüm |
+| Reddit zayıf etiket skoru (`reddit_temiz/zayif_etiket.parquet`) | `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` | `97d218b` |
+| Altın set (`altin_set/`) | `src/gold_set.py`, `notebooks/12_altin_set.ipynb` | bu sürüm |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |
 | Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | `9751e73` |
