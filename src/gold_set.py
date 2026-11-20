@@ -222,24 +222,32 @@ def card_data(con, ids: list) -> dict:
 
     # bağlam: aynı normalize metin (≥ 80 karakter) veya aynı link (2–100 hesap) paylaşan diğer hesapların öğeleri
     con.execute(f"""CREATE OR REPLACE TEMP TABLE norm AS
-        SELECT id, author_id, trim(regexp_replace(lower(concat_ws(' ', baslik, metin)), '[^a-z0-9]+', ' ', 'g')) AS m
+        SELECT id, author_id, created_at, trim(regexp_replace(lower(concat_ws(' ', baslik, metin)), '[^a-z0-9]+', ' ', 'g')) AS m
         FROM tum_oge WHERE metin IS NOT NULL OR tur = 'gonderi'""")
     con.execute(f"""CREATE OR REPLACE TEMP TABLE ortak_link AS
         SELECT n FROM link WHERE n <> d GROUP BY 1
         HAVING count(DISTINCT author_id) BETWEEN {LINK_YAZAR[0]} AND {LINK_YAZAR[1]}""")
+    # kendi_ilk: kart hesabının aynı metni / linki ilk paylaştığı an (kartta "bu hesaptan önce / sonra")
     baglam_rows = con.execute(f"""
         WITH metin_es AS (
-            SELECT s.author_id AS kart, o.author_id AS diger, o.id, 'aynı metin' AS neden, 0 AS oncelik
+            SELECT s.author_id AS kart, o.author_id AS diger, o.id, 'aynı metin' AS neden, 0 AS oncelik,
+                   min(s.created_at) AS kendi_ilk
             FROM norm s JOIN norm o ON o.m = s.m AND o.author_id <> s.author_id
-            WHERE s.author_id IN (SELECT author_id FROM secilen) AND length(s.m) >= {KOPYA_KARAKTER}),
+            WHERE s.author_id IN (SELECT author_id FROM secilen) AND length(s.m) >= {KOPYA_KARAKTER}
+            GROUP BY 1, 2, 3, 4, 5),
         link_oge AS (
             SELECT u.kaynak_id, u.author_id, coalesce(k.hedef_url_norm, u.url_norm) AS n
             FROM url u LEFT JOIN kisaltici k USING (url_norm) WHERE NOT u.reddit_ici AND u.author_id IS NOT NULL),
+        kendi_link AS (
+            SELECT l.author_id, l.n, min(t.created_at) AS kendi_ilk
+            FROM link_oge l JOIN tum_oge t ON t.id = l.kaynak_id
+            WHERE l.author_id IN (SELECT author_id FROM secilen) GROUP BY 1, 2),
         link_es AS (
-            SELECT DISTINCT s.author_id, o.author_id, o.kaynak_id, 'aynı link: ' || regexp_replace(s.n, '[?#].*$', ''), 1
-            FROM (SELECT DISTINCT author_id, n FROM link WHERE author_id IN (SELECT author_id FROM secilen)) s
+            SELECT DISTINCT s.author_id, o.author_id, o.kaynak_id, 'aynı link: ' || regexp_replace(s.n, '[?#].*$', ''), 1,
+                   s.kendi_ilk
+            FROM kendi_link s
             JOIN ortak_link USING (n) JOIN link_oge o ON o.n = s.n AND o.author_id <> s.author_id)
-        SELECT x.kart, x.diger, x.neden, x.oncelik, t.id, t.created_at, t.subreddit, t.baslik, t.metin, t.durum
+        SELECT x.kart, x.diger, x.neden, x.oncelik, x.kendi_ilk, t.id, t.created_at, t.subreddit, t.baslik, t.metin, t.durum
         FROM (SELECT * FROM metin_es UNION ALL SELECT * FROM link_es) x JOIN tum_oge t ON t.id = x.id""").df()
 
     cards = {a: {"oge": [], "saat": [[0] * 24 for _ in range(7)], "linkler": [], "baglam": []} for a in ids}
@@ -326,6 +334,12 @@ def oge_html(o: dict, say: Counter, max_len: int, onek: str = "") -> str:
     return '<div class="oge">' + "".join(parts) + "</div>"
 
 
+def sira(b: dict) -> str:
+    """Bağlam öğesi kart hesabının aynı metni / linki ilk paylaşımına göre ne zaman (kopyalayan kim?)."""
+    o, k = pd.Timestamp(b["created_at"]), pd.Timestamp(b["kendi_ilk"])
+    return "bu hesaptan önce" if o < k else "bu hesaptan sonra" if o > k else "bu hesapla aynı anda"
+
+
 def card_html(no: str, c: dict, say: Counter) -> str:
     e = html.escape
     subs = ", ".join(f"r/{e(k)} ({v})" for k, v in c.get("subreddit", {}).items())
@@ -349,7 +363,7 @@ def card_html(no: str, c: dict, say: Counter) -> str:
                   or '<p class="not">Dış link yok.</p>') + "</section>")
     bag = ""
     for harf, b in zip("ABC", c["baglam"]):
-        bag += oge_html(b, say, BAGLAM_METIN_MAX, f"<b>Hesap {harf}</b> · {e(mask(b['neden'], say))} · ")
+        bag += oge_html(b, say, BAGLAM_METIN_MAX, f"<b>Hesap {harf}</b> · <b>{sira(b)}</b> · {e(mask(b['neden'], say))} · ")
     out.append('<section><h2>Bağlam: aynı metni / linki paylaşan diğer hesaplar (en çok 3 örnek)</h2>'
                + (bag or '<p class="not">Yok.</p>') + "</section></div>")
     return "".join(out)
