@@ -16,4 +16,5 @@
 - ✅ 2026-11-20 Maske (`REDDIT_AD`, sayaç `kullanici_reddit`), `gold_set.py kartlar` / `kartlari_yenile`, defter 12 hücresi (`KILAVUZ = "0.3"`), kılavuz 0.3, sözlük notu (Reddit bahisleri, §7.9).
   - Birim: `r/u_ad`, `reddit.com/r/u_ad`, `u/ad`, başka sitede `/u/ad` maskelendi; `u/[kullanici]`, `menu/abc`, `r/xelis/…` korundu.
   - Gerçek veri (yerel, Drive'daki eşlemeyle; çıktı geçici klasöre): eşleme bire bir aynı; açık kalan ad eski kartlarda ana 1 + örnek 1 → yeni 0 (deneme kartlarında yoktu). Eski ve yeni kartlar: ana 15 / deneme 2 / örnek 1 kart farklı, bağlam dışı fark 2 / 1 / 1 (kesin sıralama düzeltmesi `0bab67f` + maske). Parametre sayacı 151 (eskisi 125: farklı bağlam örnekleri). İki çalıştırma bayt bayt aynı.
-- ⏳ Faruk: defter 12'de "Kartları yeniden üret" hücresi → ikinci etiketçiye kılavuz 0.3.
+- ✅ 2026-11-20 Colab (Faruk): sayılar yerelle aynı (parametre 151, `kullanici_reddit` ana 1 + örnek 1, metinsiz 16, bağlamlı 135); Drive'daki 3 kart dosyası yerel üretimle bayt bayt aynı (satır sonu hariç), açık Reddit adı 0. Açık oturumda eski modül kaldı → Hazırlık'ta `importlib.reload` (`22b17d3`).
+- ⏳ İkinci etiketçiye kılavuz 0.3 → deneme turu.
