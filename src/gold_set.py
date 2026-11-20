@@ -9,6 +9,7 @@ Bölüm C  son       uzlaşmadan sonra etiket.parquet + ağırlıklı precision 
 Kullanım (yerel deneme; Colab'da notebooks/12_altin_set.ipynb fonksiyonları doğrudan çağırır):
     python src/gold_set.py orneklem <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü>
     python src/gold_set.py kartlar <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü> --neden "…"
+    python src/gold_set.py paketler <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --out <paket klasörü>
     python src/gold_set.py uyum <etiketci1.csv> <etiketci2.csv> [--deneme <kart_listesi.json>]
     python src/gold_set.py son <eslesme.parquet> <etiketci1.csv> <etiketci2.csv> <uzlasma.csv> <zayif_etiket.parquet> --out <klasör>
 """
@@ -415,9 +416,8 @@ def orneklem(root: Path, metamask: Path, veri: Path, kart: Path) -> dict:
     return info
 
 
-def kartlari_yenile(root: Path, metamask: Path, eslesme: Path, kontrol: Path, kart: Path, neden: str) -> dict:
-    """Kartları yeniden üretir (maske düzeltmesi): örneklem aynı tohumla yeniden çekilir ve var olan eşlemeyle
-    bire bir aynı olmalı. Eşleme ekrana basılmaz; kart numaraları ve kayıt sayfaları değişmez."""
+def yeniden_cek(root: Path, metamask: Path, eslesme: Path):
+    """Örneklemi aynı tohumla yeniden çeker; var olan eşlemeyle bire bir aynı olmalı (eşleme ekrana basılmaz)."""
     if not eslesme.exists():
         raise SystemExit(f"{eslesme} yok: önce orneklem")
     con = connect(root, metamask)
@@ -428,12 +428,108 @@ def kartlari_yenile(root: Path, metamask: Path, eslesme: Path, kontrol: Path, ka
             and all((eski[c].astype(str) == yeni[c].astype(str)).all() for c in ESLESME_SUTUN if c != "agirlik")
             and ((eski.agirlik - yeni.agirlik).abs() < 1e-9).all())
     if not ayni:
-        raise SystemExit("yeniden çekilen örneklem eşlemeyle aynı değil — kartlar yazılmadı")
+        raise SystemExit("yeniden çekilen örneklem eşlemeyle aynı değil — çıktı yazılmadı")
+    return con, df, ornek
+
+
+def kartlari_yenile(root: Path, metamask: Path, eslesme: Path, kontrol: Path, kart: Path, neden: str) -> dict:
+    """Kartları yeniden üretir (maske düzeltmesi vb.); kart numaraları ve kayıt sayfaları değişmez."""
+    con, df, ornek = yeniden_cek(root, metamask, eslesme)
     info = {"tarih": pd.Timestamp.now("UTC").strftime("%Y-%m-%d"), "neden": neden, **write_cards(con, df, ornek, kart)}
     k = json.loads(kontrol.read_text(encoding="utf-8")) if kontrol.exists() else {}
     k.setdefault("kartlar_yeniden", []).append(info)
     kontrol.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
     return info
+
+
+# ── LLM etiketçi: düz metin paketler ve cevaplar (plan: docs/plans/2026-11-20-llm-etiketci.md) ─────────────
+PAKET_BOYUTU = 25
+
+
+def oge_text(o: dict, say: Counter, max_len: int, onek: str = "") -> str:
+    baslik, metin, link = val(o, "baslik"), val(o, "metin"), val(o, "gonderi_linki")
+    tur = "gönderi" if baslik is not None else "yorum"
+    out = [f"- [{onek}{tarih(o['created_at'])} UTC · r/{o['subreddit']} · {tur}]"]
+    if baslik:
+        out.append(f"  Başlık: {kisalt(mask(baslik, say), 300)}")
+    if metin:
+        out.append("  " + kisalt(mask(metin, say), max_len).replace("\n", "\n  "))
+    elif val(o, "durum") in ("kaldirildi", "silindi"):
+        out.append(f"  [{'kaldırıldı' if o['durum'] == 'kaldirildi' else 'silindi'}]")
+    if link:
+        out.append(f"  → {mask(link, say)}")
+    return "\n".join(out)
+
+
+def card_text(no: str, c: dict, say: Counter) -> str:
+    """HTML kartla aynı içerik, düz metin (LLM etiketçi için)."""
+    subs = ", ".join(f"r/{k} ({v})" for k, v in c.get("subreddit", {}).items()) or "—"
+    out = [f"===== KART {no} =====",
+           f"Özet: gönderi {c['gonderi']} · yorum {c['yorum']} · ilk görülme {tarih(c['ilk'])[:10] if 'ilk' in c else '—'}"
+           f" · son görülme {tarih(c['son'])[:10] if 'son' in c else '—'} · etkin gün {c.get('etkin_gun', 0)}"
+           f" · yanıt verdiği hesap {c['yanit_verdigi']} · ona yanıt veren hesap {c['yanit_alan']}",
+           f"Subreddit: {subs}",
+           "Saat × gün (UTC; saat(paylaşım sayısı), yalnız dolu saatler):"]
+    for d in range(7):
+        dolu = " ".join(f"{h:02d}({v})" for h, v in enumerate(c["saat"][d]) if v)
+        out.append(f"  {GUNLER[d]}: {dolu or '—'}")
+    out.append(f"İçerik ({len(c['oge'])} / {c.get('oge_toplam', 0)}, eskiden yeniye):")
+    out += [oge_text(o, say, METIN_MAX) for o in c["oge"]] or ["  İçerik yok."]
+    out.append("Dış linkler (kısa linkler hedefiyle):")
+    out += [f"  {mask(l, say)}{f' ×{k}' if k > 1 else ''}" for l, k in c["linkler"]] or ["  Dış link yok."]
+    out.append("Bağlam: aynı metni / linki paylaşan diğer hesaplar (en çok 3 örnek):")
+    out += [oge_text(b, say, BAGLAM_METIN_MAX, f"Hesap {h} · {sira(b)} · {mask(b['neden'], say)} · ")
+            for h, b in zip("ABC", c["baglam"])] or ["  Yok."]
+    out.append(f"===== KART {no} SONU =====")
+    return "\n".join(out)
+
+
+def kilavuz_metni(path: Path) -> str:
+    """Kılavuz; repo içi linkler düz metne (LLM paketinde proje belgelerine yol vermesin)."""
+    s = re.sub(r"(\*\*Sürüm [^*]+\*\*) · Plan:[^\n]*", r"\1", path.read_text(encoding="utf-8"))
+    return re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+
+
+def paketler(root: Path, metamask: Path, eslesme: Path, prompt: Path, kilavuz: Path, out: Path) -> dict:
+    """deneme.txt (deneme kartları) + ana_01.txt … (PAKET_BOYUTU'luk); her paket kendi başına: prompt + kılavuz + kartlar."""
+    con, df, _ = yeniden_cek(root, metamask, eslesme)
+    cards = card_data(con, list(df.author_id))
+    by_no = dict(zip(df.kart_no, df.author_id))
+    ana = sorted(df.kart_no)
+    gruplar = [("deneme", sorted(df.kart_no[df.deneme]))] + [
+        (f"ana_{i // PAKET_BOYUTU + 1:02d}", ana[i:i + PAKET_BOYUTU]) for i in range(0, len(ana), PAKET_BOYUTU)]
+    p, k = prompt.read_text(encoding="utf-8"), kilavuz_metni(kilavuz)
+    out.mkdir(parents=True, exist_ok=True)
+    say, info = Counter(), {}
+    for ad, nolar in gruplar:
+        govde = "\n\n".join(card_text(no, cards[by_no[no]], say) for no in nolar)
+        doc = (p.replace("{KART_SAYISI}", str(len(nolar))).replace("{KART_LISTESI}", ", ".join(nolar))
+               + "\n\n# KILAVUZ\n\n" + k + f"\n\n# KARTLAR ({len(nolar)} kart)\n\n" + govde + "\n")
+        if KIMLIK.search(doc):
+            raise SystemExit(f"{ad}: takma kimlik (r_…) kaldı — yazılmadı")
+        (out / f"{ad}.txt").write_text(doc, encoding="utf-8")
+        info[ad] = {"kart": len(nolar), "karakter": len(doc)}
+    return {"paket": info, "maskeleme": dict(say)}
+
+
+def llm_oku(dosyalar: list[Path], beklenen: list[str]) -> tuple[pd.DataFrame, dict]:
+    """Gemini cevapları (CSV; ``` çitleri ve boş satırlar atlanır) → kart_no, etiket, guven, not + denetim."""
+    import csv
+    import io
+    rows = []
+    for f in dosyalar:
+        satir = [l for l in f.read_text(encoding="utf-8-sig").splitlines() if l.strip() and not l.strip().startswith("```")]
+        for r in csv.DictReader(io.StringIO("\n".join(satir))):
+            r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
+            rows.append({"kart_no": r.get("kart_no", "").upper(), "etiket": r.get("etiket", "").lower(),
+                         "guven": r.get("guven", ""), "not": r.get("not", ""), "dosya": f.name})
+    df = pd.DataFrame(rows, columns=["kart_no", "etiket", "guven", "not", "dosya"])
+    sorun = {"eksik": sorted(set(beklenen) - set(df.kart_no)), "fazla": sorted(set(df.kart_no) - set(beklenen)),
+             "tekrar": sorted(df.kart_no[df.kart_no.duplicated()].unique()),
+             "gecersiz_etiket": sorted(df.kart_no[~df.etiket.isin(ETIKETLER)]),
+             "gecersiz_guven": sorted(df.kart_no[~df.guven.isin(GUVEN)])}
+    df = df[df.kart_no.isin(beklenen)].drop_duplicates("kart_no").sort_values("kart_no").reset_index(drop=True)
+    return df, sorun
 
 
 # ── Bölüm B: uyum ──────────────────────────────────────────────────────────────────────────────────────────
@@ -535,6 +631,13 @@ def main() -> int:
     k.add_argument("--veri", type=Path, required=True, help="eslesme.parquet ve kontrol.json klasörü")
     k.add_argument("--kart", type=Path, required=True)
     k.add_argument("--neden", required=True)
+    pk = sp.add_parser("paketler", help="LLM etiketçi için düz metin paketler")
+    pk.add_argument("islenmis", type=Path)
+    pk.add_argument("--metamask", type=Path, required=True)
+    pk.add_argument("--veri", type=Path, required=True, help="eslesme.parquet klasörü")
+    pk.add_argument("--out", type=Path, required=True)
+    pk.add_argument("--prompt", type=Path, default=Path(__file__).resolve().parents[1] / "docs" / "llm-etiketci-prompt.md")
+    pk.add_argument("--kilavuz", type=Path, default=Path(__file__).resolve().parents[1] / "docs" / "etiketleme-kilavuzu.md")
     b = sp.add_parser("uyum")
     b.add_argument("s1", type=Path)
     b.add_argument("s2", type=Path)
@@ -551,6 +654,9 @@ def main() -> int:
         print(json.dumps(info, ensure_ascii=False, indent=1))
     elif x.komut == "kartlar":
         info = kartlari_yenile(x.islenmis, x.metamask, x.veri / "eslesme.parquet", x.veri / "kontrol.json", x.kart, x.neden)
+        print(json.dumps(info, ensure_ascii=False, indent=1))
+    elif x.komut == "paketler":
+        info = paketler(x.islenmis, x.metamask, x.veri / "eslesme.parquet", x.prompt, x.kilavuz, x.out)
         print(json.dumps(info, ensure_ascii=False, indent=1))
     elif x.komut == "uyum":
         kartlar = json.loads(x.deneme.read_text(encoding="utf-8"))["deneme"] if x.deneme else None

@@ -529,6 +529,7 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 | `kontrol.json`, `kart_listesi.json` | örneklemde | katman büyüklükleri (Y 53 · S 4 × 35 · R 100 = 293), tohum, maskeleme sayıları, `kartlar_yeniden` (kartlar yeniden üretildiyse tarih, neden, sayılar); kart numaraları (ana / deneme) |
 | `eslesme.parquet` | örneklemde | `kart_no`, `author_id`, `katman`, `alt_katman`, `agirlik`, `deneme`. ⛔ **Uzlaşma bitene kadar açma** (kör etiketleme) |
 | `sayfalar.json` | örneklemde | kayıt sayfalarının Google Sheets kimlikleri |
+| `llm_deneme.csv`, `llm_ana.csv`, `uyum_deneme_llm.json` | LLM etiketçiden sonra | Gemini etiketleri (`kart_no`, `etiket`, `guven`, `not`, `model`); denemede üç yönlü kappa (Faruk–LLM, insan 2–LLM, Faruk–insan 2) |
 | `uyum_deneme.json`, `uyum_ana.json` | turlardan sonra | Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar |
 | `etiket.parquet` | uzlaşmadan sonra | `kart_no`, `author_id`, `etiket_1`, `etiket_2`, `son_etiket`, `guven_1`, `guven_2`, `katman`, `alt_katman`, `agirlik`, `kilavuz_surumu` |
 | `sonuc.json` | uzlaşmadan sonra | ağırlıklı precision (sinyal başına, şüpheli kuralı; `karar_yok` hariç), R'de şüpheli prevalansı (Wilson) |
@@ -536,7 +537,8 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 - **Katmanlar:** Y = skor ≥ 2 (site ailesi başına ≤ 20; kampanya baskın olmasın), S = skor 1 (sinyal başına 35), R = ≥ 5 içerik, skor 0, bot adı değil. `agirlik` = katman büyüklüğü / seçilen: oran tahminlerinde kullan, ham oranı tek başına raporlama.
 - **Etiketler:** `dolandirici`, `koordineli`, `otomatik_zararsiz`, `normal`, `karar_yok`; "şüpheli" = `dolandirici` ∪ `koordineli`.
 - ⚠️ Kartta aynı metni / linki paylaşan hesaplardan örnek gösterildi → `s_kopya_metin` ve `s_koordinasyon` precision'ı iyimser olabilir. Örneklemi etiketçilerden biri çekti; eşleme dosyası uzlaşmaya kadar açılmadı.
-- Kartlar: `06_Etiketleme/kartlar/` (`02_Veri` dışında, yalnız etiketçilerle paylaşılır); kişisel veri içerir, rapora ve sunuma girmez.
+- Kartlar: `06_Etiketleme/kartlar/` (`02_Veri` dışında, yalnız etiketçilerle paylaşılır); kişisel veri içerir, rapora ve sunuma girmez. LLM paketleri `06_Etiketleme/llm/` (düz metin, aynı içerik), cevaplar `llm/cevap/`.
+- **Etiketçiler (2026-11-20):** Etiketçi 1 = Faruk, Etiketçi 2 = Gemini ([plan](plans/2026-11-20-llm-etiketci.md)); deneme turunda ikinci etiketçi insandı. Uzlaşmayı Faruk yapar → sonuçlar tüm set ve baştan uyuşan kartlar için ayrı.
 
 ## 8. Cresci-2017 — `cresci17/`
 

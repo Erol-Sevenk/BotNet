@@ -83,7 +83,8 @@ Yalnız hesabın kendisi bot ya da servis olduğunu açıkça söylüyorsa ("I a
 Kendi Google Sheets sayfanda (yalnız seninle paylaşılır), her kart bir satır: `kart_no`, `etiket` (açılır liste), `guven` (1–3, açılır liste), `not` (§3'teki koşulda zorunlu), `sure_dk` (yaklaşık; isteğe bağlı). Deneme turunda `deneme` sayfasını, ana turda `ana` sayfasını doldur. Bir kartı sonradan değiştirirsen yalnız etiketi değiştir, notuna "değişti" yaz.
 
 ## 6. Gizlilik
-- Kartlar maskeli ama kişisel veri içerebilir: ekran görüntüsü alma, iki etiketçi ve ekip dışında kimseye gösterme, kart dosyasını indirip başka yere kopyalama, sunumda tekil kart kullanma.
+- İkinci etiketçi bir dil modeli (Gemini): kartların düz metin paketleri ona verilir (yöntem ve gizlilik notu: `docs/plans/2026-11-20-llm-etiketci.md`). Bunun dışında:
+- Kartlar maskeli ama kişisel veri içerebilir: ekran görüntüsü alma, etiketçiler ve ekip dışında kimseye gösterme, kart dosyasını indirip başka yere kopyalama, sunumda tekil kart kullanma.
 - Metinde bir kullanıcı adı görürsen kimseyle paylaşma; Faruk'a haber ver (maskeleme kuralına eklenir).
 
 ## 7. Çalışma düzeni
