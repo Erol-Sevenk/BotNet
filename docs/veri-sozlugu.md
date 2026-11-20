@@ -440,7 +440,7 @@ con.sql(f"""
 ### 7.5 Gizlilik, kontrol ve yeniden üretim
 
 - **Takma kimlik:** `author_id = 'r_' + sha256(tuz + küçük harf ad)` ifadesinin ilk 12 karakteri. Tuz ekipte paylaşılmaz (Faruk'un Colab gizli anahtarı); Bluesky'deki takma kimliklerle aynı tuz. Çakışma 0. `author_fullname` alınmadı.
-- **Bahisler:** `u/ad` ve `reddit.com/u|user/ad` → `[kullanici]` (maskelemeden sonra kalan 0); bahsedilen hesaplar `mention_ids`'te. Metinde başka biçimde geçen adlar olabilir → metin kişisel veri, çıktıda gösterme.
+- **Bahisler:** `u/ad` ve `reddit.com/u|user/ad` → `[kullanici]` (maskelemeden sonra kalan 0); bahsedilen hesaplar `mention_ids`'te. Metinde başka biçimde geçen adlar olabilir → metin kişisel veri, çıktıda gösterme. ⚠️ Profil subreddit'i `r/u_ad` maskelenmiyor (2026-11-20; altın set kartlarında `gold_set.py` maskeliyor); Kasım verisiyle kaynakta düzeltilecek ([plan](plans/2026-11-20-kart-maske-duzeltme.md)).
 - **Kontrol (`kontrol.json`):** 112 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
 - **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır.
 
@@ -526,7 +526,7 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 
 | Dosya | Ne zaman | İçerik |
 |---|---|---|
-| `kontrol.json`, `kart_listesi.json` | örneklemde | katman büyüklükleri (Y 53 · S 4 × 35 · R 100 = 293), tohum, maskeleme sayıları; kart numaraları (ana / deneme) |
+| `kontrol.json`, `kart_listesi.json` | örneklemde | katman büyüklükleri (Y 53 · S 4 × 35 · R 100 = 293), tohum, maskeleme sayıları, `kartlar_yeniden` (kartlar yeniden üretildiyse tarih, neden, sayılar); kart numaraları (ana / deneme) |
 | `eslesme.parquet` | örneklemde | `kart_no`, `author_id`, `katman`, `alt_katman`, `agirlik`, `deneme`. ⛔ **Uzlaşma bitene kadar açma** (kör etiketleme) |
 | `sayfalar.json` | örneklemde | kayıt sayfalarının Google Sheets kimlikleri |
 | `uyum_deneme.json`, `uyum_ana.json` | turlardan sonra | Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar |

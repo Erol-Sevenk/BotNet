@@ -1,6 +1,6 @@
 # Reddit Hesap Etiketleme Kılavuzu (altın set)
 
-**Sürüm 0.2 (2026-11-19)** · Plan: [plans/2026-11-06-altin-set.md](plans/2026-11-06-altin-set.md), [defter planı](plans/2026-11-19-altin-set-defteri.md)
+**Sürüm 0.3 (2026-11-20)** · Plan: [plans/2026-11-06-altin-set.md](plans/2026-11-06-altin-set.md), [defter planı](plans/2026-11-19-altin-set-defteri.md)
 Deneme turundan sonra güncellenir; her değişiklik sonundaki sürüm notlarına yazılır, etiketlerde kılavuz sürümü saklanır.
 
 ## 1. Ne yapıyoruz?
@@ -16,12 +16,12 @@ Kartlar tek bir dosyada (`kartlar.html`; deneme turu için `deneme_kartlar.html`
 1. **Özet:** gönderi ve yorum sayısı, subreddit'ler, ilk ve son görülme, etkin gün, yanıt verdiği ve ona yanıt veren hesap sayısı.
 2. **Saat × gün (UTC):** paylaşımların haftanın günü ve saate göre dağılımı (koyu = çok).
 3. **İçerik:** en çok 50 öğe, eskiden yeniye; önce gönderiler (en çok 10), yorumlar dönem boyunca eşit aralıkla seçilmiş. Başlıkta "İçerik (50 / 340)" gibi toplam görünür. Kaldırılmış/silinmiş içerik "[kaldırıldı]" diye görünür; uzun metinler "…" ile kısaltılmış.
-4. **Dış linkler:** paylaşılan linkler (kısa linkler hedefiyle, "×3" = 3 kez); tıklanamaz.
+4. **Dış linkler:** paylaşılan linkler (kısa linkler hedefiyle, "×3" = 3 kez); tıklanamaz. Reddit içi linkler (`/r/…/comments/…/baslik`) de link sayılır: adresin sonundaki başlık gönderinin konusunu gösterir. İçerik kaldırılmış olsa da linkleri burada kalır.
 5. **Bağlam:** aynı metni ya da aynı linki paylaşan **başka** hesaplardan en çok 3 örnek ("Hesap A/B/C"). Kaç hesap olduğu bilerek yazmıyor. Bölüm boşsa ("Yok.") bu bir kanıt değil.
 
 Kartta **yok:** hesabın adı ya da takma kimliği (yalnız kart numarası), zayıf etiket skoru, örneklem katmanı, kara liste / OSINT eşleşmesi. Bunları bilmemen bilerek. Kart sırası karışık: numaradan hiçbir şey çıkmaz.
 
-**Maskeler:** `[kullanici]` (Reddit adı veya `@ad`), `[eposta]`, `[telefon]`, `t.me/[telegram]`, `wa.me/[whatsapp]`; linklerdeki parametreler (`?ref=…`) silinmiş. "Telegram'dan yaz" gibi yönlendirme maskelense de görünür: işaret olarak kullan.
+**Maskeler:** `[kullanici]` (Reddit adı, profil linki `r/u_[kullanici]` veya `@ad`), `[eposta]`, `[telefon]`, `t.me/[telegram]`, `wa.me/[whatsapp]`; linklerdeki parametreler (`?ref=…`) silinmiş. "Telegram'dan yaz" gibi yönlendirme maskelense de görünür: işaret olarak kullan.
 
 ## 3. Etiketler
 Tek etiket seç. Birden çoğu uyuyorsa sıra: `dolandirici` > `koordineli` > `otomatik_zararsiz` > `normal`.
@@ -61,7 +61,9 @@ Kendini bot olarak tanıtan ("I am a bot", "beep boop"), fiyat/özet/hatırlatma
 ## 4. Zor durumlar
 | Durum | Karar |
 |---|---|
-| İçeriğin çoğu "kaldırıldı", kalan 1–2 yorum sıradan | `karar_yok`; kaldırılma tek başına kanıt değil |
+| İçeriğin çoğu "kaldırıldı", kalan 1–2 yorum sıradan **ve linkler de bir şey söylemiyor** | `karar_yok`; kaldırılma tek başına kanıt değil |
+| Metin kaldırılmış ama dış linkler dolu | Linklere bak: hep aynı projeye / aynı gönderilere gidiyor, tekrarlanıyor (×2, ×3), bağlamda başka hesaplar da paylaşmış → `koordineli` (`guven` 1–2). Zamana yayılmış etkinlik tek başına `normal` kanıtı değil |
+| Anlamadığın dilde içerik | Dilden bağımsız işaretlere bak: linkler, aynı metnin tekrarı, saat × gün deseni, bağlam. Yetiyorsa karar ver, `guven` en çok 2; yetmiyorsa `karar_yok`, nota "dil". Metni çeviri aracına yapıştırma (kart içeriği dışarı çıkmasın) |
 | Sıradan yorumlar arasında tek bir dolandırıcı link | `dolandirici`, `guven` 1–2; nota yaz |
 | Referral (davet) linki bir kez, sohbet içinde | `normal`; sürekli ve konudan bağımsızsa `koordineli` |
 | Haber linklerini yorumsuz paylaşan hesap | Çeşitli kaynak ve konu → `normal`; tek kaynak, yoğun ve zamanlı → `koordineli` |
@@ -82,3 +84,4 @@ Kendi Google Sheets sayfanda (yalnız seninle paylaşılır), her kart bir satı
 ## Sürüm notları
 - 0.1 (2026-11-06): ilk taslak.
 - 0.2 (2026-11-19): 8 subreddit; kart dosyası ve gezinme; kart içeriği gerçek hâliyle (içerik seçimi, bağlam en çok 3 örnek, sayısız); ek maskeler; linkler tıklanamaz ve açılmaz; kayıt sayfasında açılır liste.
+- 0.3 (2026-11-20, örnek kart konuşmasından): anlaşılmayan dil kuralı; metni kaldırılmış ama linkleri dolu hesap; Reddit içi linkler; profil linkindeki Reddit adı maskelendi (kartlar yeniden üretildi).

@@ -8,6 +8,7 @@ Bölüm C  son       uzlaşmadan sonra etiket.parquet + ağırlıklı precision 
 
 Kullanım (yerel deneme; Colab'da notebooks/12_altin_set.ipynb fonksiyonları doğrudan çağırır):
     python src/gold_set.py orneklem <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü>
+    python src/gold_set.py kartlar <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü> --neden "…"
     python src/gold_set.py uyum <etiketci1.csv> <etiketci2.csv> [--deneme <kart_listesi.json>]
     python src/gold_set.py son <eslesme.parquet> <etiketci1.csv> <etiketci2.csv> <uzlasma.csv> <zayif_etiket.parquet> --out <klasör>
 """
@@ -67,6 +68,8 @@ EPOSTA = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 MESAJ = re.compile(r"(?i)\b(t\.me|telegram\.me|telegram\.dog|wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)/[^\s)\]>\"']+")
 PARAMETRE = re.compile(r"((?:https?://|www\.)[^\s?#)\]>\"']+)[?#][^\s)\]>\"']*")
 KULLANICI = re.compile(r"(?<![\w@/.])@[A-Za-z0-9_]{2,}")
+# Reddit adı: profil subreddit'i r/u_ad (kaynakta maskelenmiyor) ve kaynakta kaçmış u/ad
+REDDIT_AD = re.compile(r"(?i)(?<![A-Za-z0-9_])(r/u_|/?u/)[A-Za-z0-9_-]{3,20}")
 TELEFON = re.compile(r"(?<![\w.,/=_-])\+?\d[\d\s().-]{8,}\d(?![\w.,])")  # URL yolundaki kimlikler hariç
 TARIH = re.compile(r"\d{4}-\d{2}-\d{2}")
 ONDALIK = re.compile(r"^\d+\.\d+$")
@@ -99,6 +102,7 @@ def mask(text: str | None, say: Counter) -> str:
     s = sub(MESAJ, msg, "mesajlasma", s)
     s = sub(PARAMETRE, lambda m: m.group(1), "parametre", s)
     s = sub(KULLANICI, "[kullanici]", "kullanici", s)
+    s = sub(REDDIT_AD, lambda m: m.group(1) + "[kullanici]", "kullanici_reddit", s)
     s = sub(TELEFON, tel, "telefon", s)
     return s
 
@@ -362,28 +366,59 @@ def render(baslik: str, kartlar: list[tuple[str, dict]], say: Counter) -> str:
     return doc
 
 
-def orneklem(root: Path, metamask: Path, veri: Path, kart: Path) -> dict:
-    if (veri / "eslesme.parquet").exists():
-        raise SystemExit(f"{veri / 'eslesme.parquet'} zaten var: örneklem bir kez çekilir (yeniden çekmek için önce sil)")
-    con = connect(root, metamask)
-    df, ornek, info = sample(con)
+ESLESME_SUTUN = ["kart_no", "author_id", "katman", "alt_katman", "agirlik", "deneme"]
+
+
+def write_cards(con, df: pd.DataFrame, ornek: list, kart: Path) -> dict:
+    """Üç kart dosyası; ana kartların maskeleme ve içerik sayıları döner."""
     cards = card_data(con, list(df.author_id) + ornek)
     say = Counter()
     by_no = [(r.kart_no, cards[r.author_id]) for r in df.sort_values("kart_no").itertuples()]
     deneme = [(r.kart_no, cards[r.author_id]) for r in df[df.deneme].sort_values("kart_no").itertuples()]
     ornek_k = [(f"Ö{i}", cards[a]) for i, a in enumerate(ornek, 1)]
+    ornek_say = Counter()
     kart.mkdir(parents=True, exist_ok=True)
-    veri.mkdir(parents=True, exist_ok=True)
     (kart / "kartlar.html").write_text(render("Altın set — kartlar", by_no, say), encoding="utf-8")
     (kart / "deneme_kartlar.html").write_text(render("Altın set — deneme turu", deneme, Counter()), encoding="utf-8")
-    (kart / "ornek_kartlar.html").write_text(render("Altın set — örnek kartlar", ornek_k, Counter()), encoding="utf-8")
+    (kart / "ornek_kartlar.html").write_text(render("Altın set — örnek kartlar", ornek_k, ornek_say), encoding="utf-8")
+    bos = sum(1 for _, c in by_no if all(val(o, "metin") is None for o in c["oge"]))
+    return {"maskeleme_ana_kartlar": dict(say), "maskeleme_ornek_kartlar": dict(ornek_say),
+            "metinsiz_kart": bos, "baglamli_kart": sum(1 for _, c in by_no if c["baglam"])}
+
+
+def orneklem(root: Path, metamask: Path, veri: Path, kart: Path) -> dict:
+    if (veri / "eslesme.parquet").exists():
+        raise SystemExit(f"{veri / 'eslesme.parquet'} zaten var: örneklem bir kez çekilir (yeniden çekmek için önce sil)")
+    con = connect(root, metamask)
+    df, ornek, info = sample(con)
+    veri.mkdir(parents=True, exist_ok=True)
+    kartlar_info = write_cards(con, df, ornek, kart)
     liste = {"ana": sorted(df.kart_no), "deneme": sorted(df.kart_no[df.deneme])}
     (veri / "kart_listesi.json").write_text(json.dumps(liste, ensure_ascii=False), encoding="utf-8")
-    write_parquet(df[["kart_no", "author_id", "katman", "alt_katman", "agirlik", "deneme"]], veri / "eslesme.parquet")
-    bos = sum(1 for _, c in by_no if all(val(o, "metin") is None for o in c["oge"]))
-    info.update({"tohum": TOHUM, "aile_siniri": AILE_SINIRI, "maskeleme_ana_kartlar": dict(say),
-                 "metinsiz_kart": bos, "baglamli_kart": sum(1 for _, c in by_no if c["baglam"])})
+    write_parquet(df[ESLESME_SUTUN], veri / "eslesme.parquet")
+    info.update({"tohum": TOHUM, "aile_siniri": AILE_SINIRI, **kartlar_info})
     (veri / "kontrol.json").write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+    return info
+
+
+def kartlari_yenile(root: Path, metamask: Path, eslesme: Path, kontrol: Path, kart: Path, neden: str) -> dict:
+    """Kartları yeniden üretir (maske düzeltmesi): örneklem aynı tohumla yeniden çekilir ve var olan eşlemeyle
+    bire bir aynı olmalı. Eşleme ekrana basılmaz; kart numaraları ve kayıt sayfaları değişmez."""
+    if not eslesme.exists():
+        raise SystemExit(f"{eslesme} yok: önce orneklem")
+    con = connect(root, metamask)
+    df, ornek, _ = sample(con)
+    eski = read_parquet(eslesme)[ESLESME_SUTUN].sort_values("kart_no").reset_index(drop=True)
+    yeni = df[ESLESME_SUTUN].sort_values("kart_no").reset_index(drop=True)
+    ayni = (len(eski) == len(yeni)
+            and all((eski[c].astype(str) == yeni[c].astype(str)).all() for c in ESLESME_SUTUN if c != "agirlik")
+            and ((eski.agirlik - yeni.agirlik).abs() < 1e-9).all())
+    if not ayni:
+        raise SystemExit("yeniden çekilen örneklem eşlemeyle aynı değil — kartlar yazılmadı")
+    info = {"tarih": pd.Timestamp.now("UTC").strftime("%Y-%m-%d"), "neden": neden, **write_cards(con, df, ornek, kart)}
+    k = json.loads(kontrol.read_text(encoding="utf-8")) if kontrol.exists() else {}
+    k.setdefault("kartlar_yeniden", []).append(info)
+    kontrol.write_text(json.dumps(k, ensure_ascii=False, indent=1), encoding="utf-8")
     return info
 
 
@@ -480,6 +515,12 @@ def main() -> int:
     a.add_argument("--metamask", type=Path, required=True)
     a.add_argument("--veri", type=Path, required=True)
     a.add_argument("--kart", type=Path, required=True)
+    k = sp.add_parser("kartlar")
+    k.add_argument("islenmis", type=Path)
+    k.add_argument("--metamask", type=Path, required=True)
+    k.add_argument("--veri", type=Path, required=True, help="eslesme.parquet ve kontrol.json klasörü")
+    k.add_argument("--kart", type=Path, required=True)
+    k.add_argument("--neden", required=True)
     b = sp.add_parser("uyum")
     b.add_argument("s1", type=Path)
     b.add_argument("s2", type=Path)
@@ -493,6 +534,9 @@ def main() -> int:
 
     if x.komut == "orneklem":
         info = orneklem(x.islenmis, x.metamask, x.veri, x.kart)
+        print(json.dumps(info, ensure_ascii=False, indent=1))
+    elif x.komut == "kartlar":
+        info = kartlari_yenile(x.islenmis, x.metamask, x.veri / "eslesme.parquet", x.veri / "kontrol.json", x.kart, x.neden)
         print(json.dumps(info, ensure_ascii=False, indent=1))
     elif x.komut == "uyum":
         kartlar = json.loads(x.deneme.read_text(encoding="utf-8"))["deneme"] if x.deneme else None
