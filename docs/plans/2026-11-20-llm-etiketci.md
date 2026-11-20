@@ -21,4 +21,6 @@
 - ✅ 2026-11-20 `paketler`, `card_text`, `llm_oku`, `yeniden_cek`; prompt `docs/llm-etiketci-prompt.md`; defter 12 L bölümü; kılavuz §6; sözlük §7.9.
   - Paketler Drive'a yerelden üretildi (`06_Etiketleme/llm/`): deneme 30 + ana 11 × 25 + 18 = 293; 74–176 bin karakter; eşleme bire bir aynı, `r_` yok; kılavuzun plan linkleri pakette düz metin.
   - `llm_oku` sahte cevapta eksik / fazla / tekrar / geçersiz etiket / geçersiz güveni yakaladı; ``` çitleri ve büyük-küçük harf düzeltiliyor; `uyum` LLM tablosuyla çalışıyor.
-- ⏳ Faruk: paylaşımı kapat → Gemini'ye `deneme.txt` → `llm/cevap/deneme.csv` → defter 12 L ikinci hücre (`TUR="deneme"`).
+- ✅ 2026-11-20 Paylaşım kapatıldı; kartlar (önce / sonra) yeniden üretildi.
+- ✅ 2026-11-20 Gemini deneme (kılavuz 0.4; Faruk ve insan 2'nin deneme etiketleri 0.3 ile): ikili kappa Faruk–Gemini **0,845** (28 kart), insan 2–Gemini 0,713, Faruk–insan 2 0,773; 5 sınıf 0,413 / 0,236 / 0,378. Gemini dağılımı normal 21, koordineli 8, dolandırıcı 1. Faruk–Gemini anlaşmazlıkları: şüpheli / değil 2 (K084 — Gemini §3.5 ile normal; K285 sınır vaka), dolandırıcı → koordineli 6 (0.4'ün "görünen aldatma" kuralı), Faruk `karar_yok` → Gemini normal 2. **Eşik geçildi → ana tur.**
+- ⏳ Ana tur: Faruk 293 (kılavuz 0.4; bitene kadar Gemini cevaplarına bakmaz) + Gemini 12 paket → L hücresi `TUR="ana"` → B.
