@@ -1,0 +1,23 @@
+# Gizli bilgiler
+.env
+
+# Veri (TwiBot verisi ekip dışına çıkamaz; tüm veri Drive'da)
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.csv
+*.zip
+pg_pilot/
+t22_pilot/
+t22_pilot_v2/
+altin_set/
+tehdit/
+sunum_ciktilari/
+
+# Yerel çalıştırma dosyaları
+*.bat
+*_log.txt
+__pycache__/
+*.pyc
+eski_scriptler/
+*.docx
