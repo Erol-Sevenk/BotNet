@@ -44,6 +44,7 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
 11. **Pilot raporu:** `python src/bluesky_pilot.py report` → `docs/bluesky-pilot-raporu.md` sayıları güncellenir (Reddit tarafı artık 1–5 Kasım'ı da içerir; pilot planının 4. adımı böyle kapanır, kısmi dosya indirmeye gerek kalmaz).
 12. **Belgeler:** veri sözlüğü §7 (Kasım sayıları), §7.6 (kenar sayıları ve ~2,5 günlük dönem uyarısı), §9 (iki yeni dosyanın satırları); `kararlar.md`'ye Bluesky bitiş kararı (2026-11-10 ekip kararı, henüz yazılmadı); kaynak planların ilerleme satırları.
 13. **MetaMask yenileme:** Kasım Reddit + Bluesky son export Drive'a girdikten sonra MetaMask commit'ini yükselt (`src/metamask.py` sabitleri: `METAMASK_COMMIT`, `METAMASK_SHA256`) → defter 11 ve 13'ü yeniden çalıştır (Drive'da eski `zayif_etiket.parquet` ve `tehdit/` dosyalarını önce sil). Reddit zararlı-link sayıları değişebilir; veri sözlüğü §7.8 ve §11 güncellenir ([plan](2026-11-29-metamask-tehdit.md)).
+13b. **Bluesky içi Co-URL kenarı** (Faruk, 2026-11-29): son export (A) sonrası, ayrı plan (Reddit / TwiBot kuralı: 2–100 yazar, kısa link açılmış hedefle; ana sayfa linkleri hariç; eş zamanlılık penceresi veriden). Etiket ve hesap bilgisi yok → değerlendirme yalnız betimsel + `reddit_bluesky` / MetaMask ile örtüşme.
 14. **Erol'a bildirim:** yeni kenar sayıları ve `reddit_bluesky`'nin son hâli (taslak hazırlanır, Faruk gönderir).
 
 ## Açık noktalar (karar Faruk'ta)
