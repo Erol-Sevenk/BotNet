@@ -1,6 +1,6 @@
 # Plan — İkinci etiketçi olarak LLM (Gemini) (2026-11-20)
 
-**Durum:** Onaylandı (Faruk, 2026-11-20). Üst planlar: [altın set](2026-11-06-altin-set.md), [defter](2026-11-19-altin-set-defteri.md). Kılavuz: [0.4](../etiketleme-kilavuzu.md).
+**Durum:** Onaylandı (Faruk, 2026-11-20). ⚠️ Ana tur yapılmadan [2026-11-29 planıyla](2026-11-29-llm-dort-etiketci.md) değişti: Faruk etiketlemiyor, dört LLM. Üst planlar: [altın set](2026-11-06-altin-set.md), [defter](2026-11-19-altin-set-defteri.md). Kılavuz: [0.4](../etiketleme-kilavuzu.md).
 
 ## Karar
 - Etiketçi 1: Faruk (293 kart). Etiketçi 2: **Gemini (Antigravity, "Argon 4")**, API değil; kart paketleri doğrudan verilir. İnsan ikinci etiketçi bu bağlamdan çıktı; deneme turundaki etiketleri yalnız LLM doğrulamasında kullanılır (onaylı).

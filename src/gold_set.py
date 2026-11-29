@@ -3,15 +3,17 @@
 Bölüm A  orneklem  ~300 hesap (Y: skor ≥ 2, site ailesi başına ≤ 20 · S: skor 1, sinyal başına 35 · R: rastgele 100),
                    5 örnek kart, 30 deneme kartı; kartlar tek HTML (internetsiz, linkler tıklanamaz, ek maskeleme).
                    eslesme.parquet (kart → author_id, katman, ağırlık) EKRANA BASILMAZ; uzlaşma bitene kadar açılmaz.
-Bölüm B  uyum      iki etiketçinin sayfası → Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar (yalnız kart_no).
-Bölüm C  son       uzlaşmadan sonra etiket.parquet + ağırlıklı precision / prevalans.
+Bölüm B  uyum      iki etiketçi → Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar (yalnız kart_no).
+         coklu     çok etiketçi (LLM'ler; plan 2026-11-29) → oylar, çoğunluk (yarıdan fazla oy), Fleiss ve çift kappa.
+Bölüm C  son       çoğunluk + uzlaşma (çoğunluksuz kartlar) → etiket.parquet + ağırlıklı precision / prevalans.
 
 Kullanım (yerel deneme; Colab'da notebooks/12_altin_set.ipynb fonksiyonları doğrudan çağırır):
     python src/gold_set.py orneklem <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü>
     python src/gold_set.py kartlar <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --kart <kart klasörü> --neden "…"
     python src/gold_set.py paketler <İŞLENMİŞ> --metamask <config.json> --veri <eşleme klasörü> --out <paket klasörü>
     python src/gold_set.py uyum <etiketci1.csv> <etiketci2.csv> [--deneme <kart_listesi.json>]
-    python src/gold_set.py son <eslesme.parquet> <etiketci1.csv> <etiketci2.csv> <uzlasma.csv> <zayif_etiket.parquet> --out <klasör>
+    python src/gold_set.py coklu claude=<csv> gemini=<csv> glm=<csv> qwen=<csv> --out <klasör>
+    python src/gold_set.py son <eslesme.parquet> <llm_ana_oylar.csv> <uzlasma.csv> <zayif_etiket.parquet> --out <klasör>
 """
 import argparse
 import hashlib
@@ -513,13 +515,16 @@ def paketler(root: Path, metamask: Path, eslesme: Path, prompt: Path, kilavuz: P
 
 
 def llm_oku(dosyalar: list[Path], beklenen: list[str]) -> tuple[pd.DataFrame, dict]:
-    """Gemini cevapları (CSV; ``` çitleri ve boş satırlar atlanır) → kart_no, etiket, guven, not + denetim."""
+    """LLM cevapları (CSV; ``` çitleri ve boş satırlar atlanır) → kart_no, etiket, guven, not + denetim."""
     import csv
     import io
     rows = []
     for f in dosyalar:
         satir = [l for l in f.read_text(encoding="utf-8-sig").splitlines() if l.strip() and not l.strip().startswith("```")]
         for r in csv.DictReader(io.StringIO("\n".join(satir))):
+            fazla = r.pop(None, None)  # tırnaksız virgüllü not: fazla alanlar son sütun olan nota ait
+            if fazla:
+                r["not"] = ",".join([r.get("not") or "", *fazla])
             r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
             rows.append({"kart_no": r.get("kart_no", "").upper(), "etiket": r.get("etiket", "").lower(),
                          "guven": r.get("guven", ""), "not": r.get("not", ""), "dosya": f.name})
@@ -572,6 +577,46 @@ def uyum(s1: pd.DataFrame, s2: pd.DataFrame, kartlar: list | None = None) -> dic
     }
 
 
+def fleiss(satirlar: list[list[str]]) -> float:
+    """Fleiss kappa; her satır bir kartın etiketleri (hepsinde aynı sayıda etiketçi)."""
+    if not satirlar:
+        return float("nan")
+    n, N = len(satirlar[0]), len(satirlar)
+    sayim = [Counter(s) for s in satirlar]
+    pbar = sum((sum(v * v for v in c.values()) - n) / (n * (n - 1)) for c in sayim) / N
+    pj = Counter()
+    for c in sayim:
+        pj.update(c)
+    pe = sum((v / (N * n)) ** 2 for v in pj.values())
+    return float("nan") if pe == 1 else (pbar - pe) / (1 - pe)
+
+
+def coklu(cevaplar: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
+    """Çok etiketçi (model adı → llm_oku tablosu): oylar + çoğunluk (yarıdan fazla oy) + Fleiss / çift kappa."""
+    ad = list(cevaplar)
+    o = None
+    for m in ad:
+        t = clean(cevaplar[m])[["kart_no", "etiket", "guven", "not"]].rename(
+            columns={"etiket": f"etiket_{m}", "guven": f"guven_{m}", "not": f"not_{m}"})
+        o = t if o is None else o.merge(t, on="kart_no", how="outer")
+    o = o.sort_values("kart_no").reset_index(drop=True)
+    et = o[[f"etiket_{m}" for m in ad]].fillna("")
+    sayim = et.apply(lambda r: Counter(r).most_common(1)[0], axis=1)
+    o["oy"] = [c for _, c in sayim]
+    o["cogunluk"] = [e if c > len(ad) / 2 and e in ETIKETLER else "" for e, c in sayim]
+    tam = et[et.isin(ETIKETLER).all(axis=1)].values.tolist()
+    ikili_s = [["supheli" if e in SUPHELI else "degil" for e in s] for s in tam if "karar_yok" not in s]
+    cift = {f"{a}_{b}": {k: v for k, v in uyum(cevaplar[a], cevaplar[b]).items() if k in ("kappa_ikili", "kappa_5_sinif", "uyum_orani")}
+            for i, a in enumerate(ad) for b in ad[i + 1:]}
+    return o, {
+        "model": ad, "kart": len(o), "tam_etiketli": len(tam),
+        "fleiss_5_sinif": round(fleiss(tam), 3), "fleiss_ikili": round(fleiss(ikili_s), 3), "ikili_kart": len(ikili_s),
+        "cift": cift, "dagilim": {m: dict(Counter(et[f"etiket_{m}"])) for m in ad},
+        "oy_dagilimi": dict(Counter(o.oy.astype(str))), "cogunluk_dagilimi": dict(Counter(o.cogunluk[o.cogunluk != ""])),
+        "cogunluksuz": sorted(o.kart_no[o.cogunluk == ""]),
+    }
+
+
 # ── Bölüm C: son etiket ────────────────────────────────────────────────────────────────────────────────────
 def wilson(k: float, n: float, z: float = 1.96) -> list:
     if n == 0:
@@ -583,14 +628,15 @@ def wilson(k: float, n: float, z: float = 1.96) -> list:
     return [round(c - h, 3), round(c + h, 3)]
 
 
-def son(eslesme: pd.DataFrame, s1: pd.DataFrame, s2: pd.DataFrame, uzlasma: pd.DataFrame, zayif: pd.DataFrame,
+def son(eslesme: pd.DataFrame, oylar: pd.DataFrame, uzlasma: pd.DataFrame, zayif: pd.DataFrame,
         kilavuz: str) -> tuple[pd.DataFrame, dict]:
-    s1, s2 = clean(s1), clean(s2)
-    m = eslesme.merge(s1[["kart_no", "etiket", "guven"]], on="kart_no").merge(
-        s2[["kart_no", "etiket", "guven"]], on="kart_no", suffixes=("_1", "_2"))
-    uz = uzlasma.rename(columns=str.strip)[["kart_no", "son_etiket"]].astype(str)
+    """oylar: coklu() tablosu; son etiket = çoğunluk, yoksa uzlaşma sayfasındaki son_etiket."""
+    oylar = oylar.fillna("").astype({"oy": int})
+    n_model = sum(c.startswith("etiket_") for c in oylar.columns)
+    m = eslesme.merge(oylar, on="kart_no")
+    uz = uzlasma.rename(columns=str.strip).reindex(columns=["kart_no", "son_etiket"]).fillna("").astype(str)
     m = m.merge(uz, on="kart_no", how="left")
-    m["son_etiket"] = m.son_etiket.where(m.etiket_1 != m.etiket_2, m.etiket_1).str.strip()
+    m["son_etiket"] = m.cogunluk.where(m.cogunluk != "", m.son_etiket.fillna("")).str.strip()
     eksik = sorted(m.kart_no[~m.son_etiket.isin(ETIKETLER)])
     if eksik:
         raise SystemExit(f"{len(eksik)} kartta son etiket yok veya geçersiz (uzlaşma sayfasını tamamla): {eksik[:20]}")
@@ -606,12 +652,14 @@ def son(eslesme: pd.DataFrame, s1: pd.DataFrame, s2: pd.DataFrame, uzlasma: pd.D
     sonuc = {"kart": len(m), "karar_yok": int((m.son_etiket == "karar_yok").sum()),
              "dagilim": dict(Counter(m.son_etiket)),
              "precision": {**{ad: prec(d[s]) for s, ad in SINYAL_AD.items()}, "supheli_kurali": prec(d.supheli)},
+             "tam_uyum": {"kart": int((m.oy == n_model).sum()),
+                          "supheli_kurali": prec(d.supheli & (d.oy == n_model))},  # bütün modellerin aynı etiketi verdiği kartlar
              "iyimserlik_notu": "kartta bağlam (aynı metin / link paylaşan hesaplar) gösterildi → kopya ve koord precision'ı iyimser olabilir"}
     r = d[d.katman == "R"]
     sonuc["rastgele"] = {"kart": len(r), "supheli": int(r.y.sum()), "prevalans": round(float(r.y.mean()), 3) if len(r) else None,
                          "aralik": wilson(r.y.sum(), len(r)), "kacirilan_not": "R'deki şüpheliler skoru 0 olan hesaplar: sinyallerin kaçırdıkları"}
-    cols = ["kart_no", "author_id", "etiket_1", "etiket_2", "son_etiket", "guven_1", "guven_2", "katman", "alt_katman",
-            "agirlik", "kilavuz_surumu"]
+    cols = ["kart_no", "author_id", *[c for c in oylar.columns if c.startswith(("etiket_", "guven_"))], "oy", "cogunluk",
+            "son_etiket", "katman", "alt_katman", "agirlik", "kilavuz_surumu"]
     return m[cols], sonuc
 
 
@@ -642,8 +690,11 @@ def main() -> int:
     b.add_argument("s1", type=Path)
     b.add_argument("s2", type=Path)
     b.add_argument("--deneme", type=Path, help="kart_listesi.json: yalnız deneme kartları")
+    ck = sp.add_parser("coklu", help="çok etiketçi: oylar + Fleiss kappa")
+    ck.add_argument("cevap", nargs="+", help="model=llm_<model>_ana.csv")
+    ck.add_argument("--out", type=Path, required=True)
     c = sp.add_parser("son")
-    for n in ("eslesme", "s1", "s2", "uzlasma", "zayif"):
+    for n in ("eslesme", "oylar", "uzlasma", "zayif"):
         c.add_argument(n, type=Path)
     c.add_argument("--out", type=Path, required=True)
     c.add_argument("--kilavuz", default="0.2")
@@ -661,9 +712,14 @@ def main() -> int:
     elif x.komut == "uyum":
         kartlar = json.loads(x.deneme.read_text(encoding="utf-8"))["deneme"] if x.deneme else None
         print(json.dumps(uyum(pd.read_csv(x.s1, dtype=str), pd.read_csv(x.s2, dtype=str), kartlar), ensure_ascii=False, indent=1))
+    elif x.komut == "coklu":
+        o, info = coklu({k: pd.read_csv(v, dtype=str) for k, v in (a.split("=", 1) for a in x.cevap)})
+        x.out.mkdir(parents=True, exist_ok=True)
+        o.to_csv(x.out / "llm_ana_oylar.csv", index=False)
+        print(json.dumps(info, ensure_ascii=False, indent=1))
     else:
-        df, sonuc = son(read_parquet(x.eslesme), pd.read_csv(x.s1, dtype=str), pd.read_csv(x.s2, dtype=str),
-                        pd.read_csv(x.uzlasma, dtype=str), read_parquet(x.zayif), x.kilavuz)
+        df, sonuc = son(read_parquet(x.eslesme), pd.read_csv(x.oylar, dtype=str), pd.read_csv(x.uzlasma, dtype=str),
+                        read_parquet(x.zayif), x.kilavuz)
         x.out.mkdir(parents=True, exist_ok=True)
         write_parquet(df, x.out / "etiket.parquet")
         (x.out / "sonuc.json").write_text(json.dumps(sonuc, ensure_ascii=False, indent=1), encoding="utf-8")
