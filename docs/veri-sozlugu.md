@@ -24,6 +24,7 @@ Ortak Drive klasörü `Botnet -Veri Madenciliği` → kendi Drive'ım'a **kısay
   bluesky/          url_<başlangıç>_<bitiş>.parquet   (§9)
   kisaltici.parquet   (§10)
   reddit_hesap_yasi.parquet   (§7.7)
+  tehdit/           metamask_url.parquet · ozet.json   (§11; Reddit + Bluesky + TwiBot-22 `threat_score`)
   altin_set/        kontrol.json · kart_listesi.json · eslesme.parquet (⛔ uzlaşmaya kadar açma) · etiket.parquet   (§7.9)
   twibot22/, twibot20/   ← temizlik öncesi Parquet (dokunma; kullanma)
 ```
@@ -522,23 +523,25 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 
 ### 7.9 `altin_set/` — elle etiketlenmiş Reddit hesapları (`İŞLENMİŞ/` kökünde)
 
-İki etiketçinin bağımsız etiketlediği ~300 hesap: zayıf etiketin ve modelin Reddit'teki **ölçümü** için; eğitim etiketi değil. Üretim: `src/gold_set.py`, `notebooks/12_altin_set.ipynb` ([plan](plans/2026-11-19-altin-set-defteri.md), [kılavuz](etiketleme-kilavuzu.md)). Nisan–Ekim verisiyle sabit (aylık yenileme seti değiştirmez).
+Bağımsız etiketçilerin (2026-11-29'dan beri ana turda dört LLM) etiketlediği ~300 hesap: zayıf etiketin ve modelin Reddit'teki **ölçümü** için; eğitim etiketi değil. Üretim: `src/gold_set.py`, `notebooks/12_altin_set.ipynb` ([plan](plans/2026-11-19-altin-set-defteri.md), [kılavuz](etiketleme-kilavuzu.md)). Nisan–Ekim verisiyle sabit (aylık yenileme seti değiştirmez).
 
 | Dosya | Ne zaman | İçerik |
 |---|---|---|
 | `kontrol.json`, `kart_listesi.json` | örneklemde | katman büyüklükleri (Y 53 · S 4 × 35 · R 100 = 293), tohum, maskeleme sayıları, `kartlar_yeniden` (kartlar yeniden üretildiyse tarih, neden, sayılar); kart numaraları (ana / deneme) |
 | `eslesme.parquet` | örneklemde | `kart_no`, `author_id`, `katman`, `alt_katman`, `agirlik`, `deneme`. ⛔ **Uzlaşma bitene kadar açma** (kör etiketleme) |
 | `sayfalar.json` | örneklemde | kayıt sayfalarının Google Sheets kimlikleri |
-| `llm_deneme.csv`, `llm_ana.csv`, `uyum_deneme_llm.json` | LLM etiketçiden sonra | Gemini etiketleri (`kart_no`, `etiket`, `guven`, `not`, `model`); denemede üç yönlü kappa (Faruk–LLM, insan 2–LLM, Faruk–insan 2) |
-| `uyum_deneme.json`, `uyum_ana.json` | turlardan sonra | Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar |
-| `etiket.parquet` | uzlaşmadan sonra | `kart_no`, `author_id`, `etiket_1`, `etiket_2`, `son_etiket`, `guven_1`, `guven_2`, `katman`, `alt_katman`, `agirlik`, `kilavuz_surumu` |
-| `sonuc.json` | uzlaşmadan sonra | ağırlıklı precision (sinyal başına, şüpheli kuralı; `karar_yok` hariç), R'de şüpheli prevalansı (Wilson) |
+| `llm_<model>_deneme.csv`, `llm_<model>_ana.csv` | LLM etiketçilerden sonra | model başına etiketler (`kart_no`, `etiket`, `guven`, `not`, `model`); `<model>` = `claude`, `gemini`, `glm`, `qwen`. Eski `llm_deneme.csv` = Gemini denemesi (2026-11-20) |
+| `uyum_deneme_llm.json` | deneme | model başına Faruk ve insan 2 ile Cohen's kappa; Faruk–insan 2. Ana tura giriş: Faruk–model ikili kappa ≥ 0,6 |
+| `llm_ana_oylar.csv`, `uyum_ana_llm.json` | ana tur | kart başına model etiketleri, `oy` (en çok oy alan etiketin oy sayısı), `cogunluk` (yarıdan fazla oy; yoksa boş); Fleiss kappa (5 sınıf, ikili), çift kappa, çoğunluksuz kartlar |
+| `uyum_deneme.json` | deneme | insan etiketçiler (Faruk–insan 2): Cohen's kappa (5 sınıf, ikili), karışıklık, anlaşmazlıklar |
+| `etiket.parquet` | uzlaşmadan sonra | `kart_no`, `author_id`, `etiket_<model>`, `guven_<model>`, `oy`, `cogunluk`, `son_etiket` (çoğunluk; yoksa Faruk'un uzlaşma kararı), `katman`, `alt_katman`, `agirlik`, `kilavuz_surumu` |
+| `sonuc.json` | uzlaşmadan sonra | ağırlıklı precision (sinyal başına, şüpheli kuralı; `karar_yok` hariç), `tam_uyum` (bütün modellerin aynı etiketi verdiği kartlar), R'de şüpheli prevalansı (Wilson) |
 
 - **Katmanlar:** Y = skor ≥ 2 (site ailesi başına ≤ 20; kampanya baskın olmasın), S = skor 1 (sinyal başına 35), R = ≥ 5 içerik, skor 0, bot adı değil. `agirlik` = katman büyüklüğü / seçilen: oran tahminlerinde kullan, ham oranı tek başına raporlama.
 - **Etiketler:** `dolandirici`, `koordineli`, `otomatik_zararsiz`, `normal`, `karar_yok`; "şüpheli" = `dolandirici` ∪ `koordineli`.
 - ⚠️ Kartta aynı metni / linki paylaşan hesaplardan örnek gösterildi → `s_kopya_metin` ve `s_koordinasyon` precision'ı iyimser olabilir. Örneklemi etiketçilerden biri çekti; eşleme dosyası uzlaşmaya kadar açılmadı.
-- Kartlar: `06_Etiketleme/kartlar/` (`02_Veri` dışında, yalnız etiketçilerle paylaşılır); kişisel veri içerir, rapora ve sunuma girmez. LLM paketleri `06_Etiketleme/llm/` (düz metin, aynı içerik), cevaplar `llm/cevap/`.
-- **Etiketçiler (2026-11-20):** Etiketçi 1 = Faruk, Etiketçi 2 = Gemini ([plan](plans/2026-11-20-llm-etiketci.md)); deneme turunda ikinci etiketçi insandı. Uzlaşmayı Faruk yapar → sonuçlar tüm set ve baştan uyuşan kartlar için ayrı.
+- Kartlar: `06_Etiketleme/kartlar/` (`02_Veri` dışında, yalnız etiketçilerle paylaşılır); kişisel veri içerir, rapora ve sunuma girmez. LLM paketleri `06_Etiketleme/llm/` (düz metin, aynı içerik), cevaplar `llm/cevap/<model>/<paket>.csv` (+ `kayit.jsonl`: model, tarih, token).
+- **Etiketçiler (2026-11-29):** ana turda Claude, Gemini, GLM, Qwen; insan etiketçi yok ([plan](plans/2026-11-29-llm-dort-etiketci.md); önceki: [Faruk + Gemini](plans/2026-11-20-llm-etiketci.md)). İnsanla ölçülen tek uyum 30 deneme kartı (Faruk + insan 2). Son etiket çoğunluk; çoğunluksuz kartlara Faruk karar verir → sonuçlar tüm set ve tam uyum kartları için ayrı. ⚠️ Raporda yöntem sınırı olarak yaz.
 
 ## 8. Cresci-2017 — `cresci17/`
 
@@ -745,7 +748,24 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 - Kısaltıcının kendi uyarı sayfasına yönlenen link (ör. `bitly.com/a/warning`) kendi başına zararlı sinyali.
 - Pilot birikimi (~217 bin link) ilk günlerde açılıyor; tablo büyüdükçe kenarlar yeniden üretilmeli.
 
-## 11. Sürüm
+## 11. Tehdit — `tehdit/` (`İŞLENMİŞ/` kökünde)
+
+Üç platformdaki linklerin MetaMask `eth-phishing-detect` kara listesiyle eşleşmesi; Murat'ın `urls.threat_score` sütununun kaynağı. Üretim: `src/metamask_tehdit.py` (ortak modül `src/metamask.py`), `notebooks/13_metamask_tehdit.ipynb` ([plan](plans/2026-11-29-metamask-tehdit.md)). OSINT beslemeleri eşleşme vermediği için kaynak yalnız MetaMask ([veri kaynakları §5](veri-kaynaklari.md)).
+
+| Dosya | İçerik |
+|---|---|
+| `metamask_url.parquet` | **Yalnız eşleşen linkler.** `platform` (`reddit` · `bluesky` · `twibot22`), `url_norm`, `domain`, `eslesen_alan_adi` (eşleşen kara liste girdisi), `threat_score` (= 1), `kaynak` (`metamask:<commit kısa>`) |
+| `ozet.json` | MetaMask commit, SHA-256, liste boyutları; platform başına `satir`, `eslesen_link`, `eslesen_alan_adi`, `eslesen_yazar`; TwiBot-22'de eşleşen yazarların split başına bot oranı ve taban; Bluesky'de eşleşen linklerin `crypto` bayrağıyla örtüşmesi |
+
+- **Kullanım:** `url_norm` + `platform` ile eşle; tabloda olmayan link = `threat_score` 0.
+- **Eşleşme kuralı:** linkin alan adı ya da üst alan adı kara listede ve hiçbiri beyaz listede değil. `fuzzylist` (benzer yazım) kullanılmaz.
+- **Girdiler:** Reddit `url.parquet` (`reddit_ici` hariç), `bluesky/url_*.parquet`, TwiBot-22 `tweet_url/` (`ic_link` hariç). Reddit ve Bluesky kısa linkleri `kisaltici.parquet` hedefiyle eşlenir (§10); TwiBot kısa linkleri açılmadı (%15) → o eşleşmeler kaçar, sayılar alt sınırdır.
+- ⛔ **Döngüsellik:** Reddit zayıf etiketinin zararlı-link sinyali (§7.8) de MetaMask'tan → Reddit'te `threat_score` modele özellik olarak verilmez (yalnız RAG / rapor). TwiBot-22'de döngüsellik yok ama sinyal de yok (aşağıda).
+- **Sayılar (2026-11-29, commit `86642e9`):** Reddit 35 link · 29 alan adı · 186 yazar (zayıf etiketle aynı) · Bluesky 54 · 15 · 15 · TwiBot-22 137 · 32 · 104.
+- ⚠️ **Yalnız Reddit'te anlamlı.** TwiBot-22'de sinyal yok (eşleşen yazarların bot oranı train %6,1 / taban %5,6; val %17,4 / %25,8) ve en sık eşleşmeler haber / spor siteleri (büyük olasılıkla sonradan el değiştirip listeye girmiş; listede ekleme tarihi yok → eski linkler için yanlış pozitif). Bluesky'de 54 linkin 32'si tek alan adı (`2.vu`), `crypto` bayrağıyla örtüşme 0. → TwiBot ve Bluesky'de `threat_score`'u modele özellik olarak verme; RAG / raporda "MetaMask eşleşmesi" olarak, bu sınırla göster.
+- Sabit commit'e bağlı; Aralık'ta (Bluesky son export + Kasım Reddit sonrası) commit yükseltilip yeniden üretilir. Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
+
+## 12. Sürüm
 
 | Katman | Üreten | Commit |
 |---|---|---|
@@ -759,6 +779,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
 | Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | `aca6519` |
 | Reddit zayıf etiket skoru (`reddit_temiz/zayif_etiket.parquet`) | `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` | `97d218b` |
+| MetaMask tehdit (`tehdit/`) | `src/metamask_tehdit.py`, `src/metamask.py`, `notebooks/13_metamask_tehdit.ipynb` | bu sürüm |
 | Altın set (`altin_set/`) | `src/gold_set.py`, `notebooks/12_altin_set.ipynb` | bu sürüm |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |

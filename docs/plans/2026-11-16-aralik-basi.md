@@ -10,6 +10,7 @@
 | 09'un Kasım verisiyle yeniden çalışması | `2026-11-06-reddit-kenar.md` |
 | Kısa link açma | `2026-11-06-kisaltici-acma.md` |
 | Yeni yazarların hesap yaşı | `2026-11-06-reddit-hesap-yasi-tum.md` |
+| MetaMask yenilemesi | `2026-11-29-metamask-tehdit.md` |
 
 Betikler sistem Python 3.11'iyle çalışır (`.venv`'de `duckdb` yok).
 
@@ -42,7 +43,8 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
 10. **Colab (Faruk):** 06 (130 dosya), ardından 09. 09'un girdileri: `reddit_temiz/`, `bluesky/url_*.parquet` (üç dosya), `kisaltici.parquet` → 3. ve 5. adım bitmeden çalıştırılmaz. `reddit_bluesky` kenarı son hâlini alır (ortak dönem 29 Eki–30 Kas).
 11. **Pilot raporu:** `python src/bluesky_pilot.py report` → `docs/bluesky-pilot-raporu.md` sayıları güncellenir (Reddit tarafı artık 1–5 Kasım'ı da içerir; pilot planının 4. adımı böyle kapanır, kısmi dosya indirmeye gerek kalmaz).
 12. **Belgeler:** veri sözlüğü §7 (Kasım sayıları), §7.6 (kenar sayıları ve ~2,5 günlük dönem uyarısı), §9 (iki yeni dosyanın satırları); `kararlar.md`'ye Bluesky bitiş kararı (2026-11-10 ekip kararı, henüz yazılmadı); kaynak planların ilerleme satırları.
-13. **Erol'a bildirim:** yeni kenar sayıları ve `reddit_bluesky`'nin son hâli (taslak hazırlanır, Faruk gönderir).
+13. **MetaMask yenileme:** Kasım Reddit + Bluesky son export Drive'a girdikten sonra MetaMask commit'ini yükselt (`src/metamask.py` sabitleri: `METAMASK_COMMIT`, `METAMASK_SHA256`) → defter 11 ve 13'ü yeniden çalıştır (Drive'da eski `zayif_etiket.parquet` ve `tehdit/` dosyalarını önce sil). Reddit zararlı-link sayıları değişebilir; veri sözlüğü §7.8 ve §11 güncellenir ([plan](2026-11-29-metamask-tehdit.md)).
+14. **Erol'a bildirim:** yeni kenar sayıları ve `reddit_bluesky`'nin son hâli (taslak hazırlanır, Faruk gönderir).
 
 ## Açık noktalar (karar Faruk'ta)
 - **Kasım'ın tamamı için Bluesky raporu:** `report` pilot penceresine sabit. Tam dönem sayıları istenirse kod değişikliği gerekir → ayrı plan.

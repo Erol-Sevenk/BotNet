@@ -15,18 +15,14 @@ Girdi : <İŞLENMİŞ>/reddit_temiz/  author, post, comment, url .parquet + edge
 Kullanım: python src/reddit_weak_labels.py <İŞLENMİŞ klasörü> --metamask <config.json> [--osint <url_archive.sqlite>] [--out <klasör>]
 """
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
 
 import duckdb
 
+from metamask import METAMASK_COMMIT, METAMASK_SHA256, METAMASK_URL, yukle, zararli_alan_adlari  # noqa: F401 (sabitler dışarıdan içe aktarılıyor)
 from twibot_tweets import q, url_sql
-
-METAMASK_COMMIT = "86642e99513b04fca6df31c98e101eddbc64cd97"
-METAMASK_SHA256 = "4f2d632a260f18e87149fdc06ee4ff63c390f3964c8c9ca33d49c64fe1aa8dcc"
-METAMASK_URL = f"https://raw.githubusercontent.com/MetaMask/eth-phishing-detect/{METAMASK_COMMIT}/src/config.json"
 
 GENC_GUN, GUNLUK_ICERIK, MIN_ICERIK = 30, 5, 5   # s_genc_hizli
 KOPYA_KARAKTER, KOPYA_YAZAR = 80, 3             # s_kopya_metin
@@ -48,15 +44,7 @@ def load(con, root: Path, metamask: Path, osint: Path | None, report: dict) -> N
     con.execute(f"CREATE VIEW kisaltici AS SELECT * FROM read_parquet({q(root / 'kisaltici.parquet')})")
     con.execute(f"CREATE VIEW hesap_yasi AS SELECT * FROM read_parquet({q(root / 'reddit_hesap_yasi.parquet')})")
 
-    raw = metamask.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()
-    if digest != METAMASK_SHA256:
-        raise SystemExit(f"MetaMask config.json SHA-256 farklı ({digest[:12]}…); beklenen commit {METAMASK_COMMIT[:7]}")
-    cfg = json.loads(raw)
-    con.execute("CREATE TABLE mm_black AS SELECT DISTINCT lower(unnest(?::VARCHAR[])) AS dom", [cfg["blacklist"]])
-    con.execute("CREATE TABLE mm_white AS SELECT DISTINCT lower(unnest(?::VARCHAR[])) AS dom", [cfg["whitelist"]])
-    report["metamask"] = {"commit": METAMASK_COMMIT, "sha256": digest, "kara_liste": len(cfg["blacklist"]),
-                          "beyaz_liste": len(cfg["whitelist"])}
+    report["metamask"] = yukle(con, metamask)
 
     if osint and osint.is_file():
         con.execute("INSTALL sqlite; LOAD sqlite")
@@ -75,13 +63,7 @@ def signals(con, report: dict) -> None:
         SELECT u.author_id, coalesce(k.hedef_url_norm, u.url_norm) AS n, coalesce(k.hedef_domain, u.domain) AS d
         FROM url u LEFT JOIN kisaltici k USING (url_norm)
         WHERE NOT u.reddit_ici AND u.author_id IS NOT NULL""")
-    # alan adı ve üst alan adları (en az iki etiket): a.b.c.com → a.b.c.com, b.c.com, c.com
-    con.execute("""CREATE TABLE link_dom AS
-        SELECT DISTINCT d, unnest([array_to_string(list_slice(p, i, len(p)), '.') FOR i IN range(1, len(p))]) AS ust
-        FROM (SELECT DISTINCT d, string_split(d, '.') AS p FROM link WHERE d LIKE '%.%')""")
-    con.execute("""CREATE TABLE zararli_dom AS
-        SELECT DISTINCT d FROM link_dom WHERE ust IN (SELECT dom FROM mm_black)
-        EXCEPT SELECT DISTINCT d FROM link_dom WHERE ust IN (SELECT dom FROM mm_white)""")
+    zararli_alan_adlari(con, "SELECT DISTINCT d FROM link")
     con.execute("""CREATE TABLE z_link AS
         SELECT author_id,
                count(DISTINCT d) FILTER (d IN (SELECT d FROM zararli_dom)) AS metamask_alan_adi,
