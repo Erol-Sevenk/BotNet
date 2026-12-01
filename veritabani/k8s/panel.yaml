@@ -1,0 +1,51 @@
+# Streamlit paneli — Deployment + Service
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: panel
+  namespace: botnet
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: panel}
+  template:
+    metadata:
+      labels: {app: panel}
+    spec:
+      containers:
+        - name: panel
+          image: botnet-panel         # kustomization.yaml'da gerçek imaja çevrilir
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8501
+          env:
+            - name: POSTGRES_HOST
+              value: postgres
+            - name: POSTGRES_PORT
+              value: "5432"
+          envFrom:
+            - secretRef: {name: botnet-db}
+          readinessProbe:
+            httpGet: {path: /_stcore/health, port: 8501}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /_stcore/health, port: 8501}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: panel
+  namespace: botnet
+spec:
+  type: NodePort                  # yerel: http://localhost:30851 ; VPS'te Ingress ile alan adına bağlanabilir
+  selector: {app: panel}
+  ports:
+    - port: 8501
+      targetPort: 8501
+      nodePort: 30851

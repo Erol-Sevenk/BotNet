@@ -1,0 +1,20 @@
+# Uygula:  kubectl apply -k veritabani/k8s
+# (Önce secret'ı oluştur: secret.example.yaml içindeki komut.)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: botnet
+resources:
+  - namespace.yaml
+  - postgres.yaml
+  - panel.yaml
+images:
+  # Yerelde (Docker Desktop Kubernetes) kendi derlediğin imajlar:
+  #   docker build -t botnet-db:yerel veritabani/db
+  #   docker build -t botnet-panel:yerel veritabani/panel
+  # GitHub Actions bunları ghcr.io/<sahip>/botnet-db:<commit> olarak değiştirir.
+  - name: botnet-db
+    newName: botnet-db
+    newTag: yerel
+  - name: botnet-panel
+    newName: botnet-panel
+    newTag: yerel

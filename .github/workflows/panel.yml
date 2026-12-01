@@ -1,0 +1,126 @@
+# Botnet paneli: test -> imaj derle (GHCR) -> Kubernetes'e deploy
+#
+# Tetik: veritabani/ altında değişiklik (PR'da yalnız test; main'e push'ta test + build + deploy).
+# Deploy adımı yalnız repo'da KUBECONFIG secret'ı varsa çalışır (VPS / küme hazır olunca eklenir).
+# Gerekli secret'lar (Settings -> Secrets and variables -> Actions):
+#   KUBECONFIG  : kümeye erişim dosyasının içeriği (VPS'teki k3s: /etc/rancher/k3s/k3s.yaml, sunucu adresi düzeltilmiş)
+# GHCR için ek secret gerekmez (GITHUB_TOKEN yeterli).
+
+name: panel
+
+on:
+  push:
+    branches: [main]
+    paths: ["veritabani/**", ".github/workflows/panel.yml"]
+  pull_request:
+    paths: ["veritabani/**", ".github/workflows/panel.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: ci_sifre
+          POSTGRES_DB: botnet_db
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U admin -d botnet_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ci_sifre
+      POSTGRES_DB: botnet_db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: veritabani/panel/requirements*.txt
+      - name: Şemayı kur
+        run: PGPASSWORD=$POSTGRES_PASSWORD psql -h localhost -U admin -d botnet_db -v ON_ERROR_STOP=1 -f veritabani/db/init.sql
+      - name: Bağımlılıklar
+        run: pip install -r veritabani/panel/requirements-dev.txt
+      - name: Duman testi (her sayfa boş şemada hatasız açılmalı)
+        working-directory: veritabani/panel
+        run: python -m pytest -q tests
+
+  build:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      panel: ${{ steps.ad.outputs.panel }}
+      db: ${{ steps.ad.outputs.db }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: İmaj adları (GHCR küçük harf ister)
+        id: ad
+        run: |
+          sahip=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          echo "panel=ghcr.io/$sahip/botnet-panel:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "db=ghcr.io/$sahip/botnet-db:${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "sahip=$sahip" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Panel imajı
+        uses: docker/build-push-action@v6
+        with:
+          context: veritabani/panel
+          push: true
+          tags: |
+            ${{ steps.ad.outputs.panel }}
+            ghcr.io/${{ steps.ad.outputs.sahip }}/botnet-panel:latest
+          cache-from: type=gha,scope=panel
+          cache-to: type=gha,mode=max,scope=panel
+      - name: Veritabanı imajı
+        uses: docker/build-push-action@v6
+        with:
+          context: veritabani/db
+          push: true
+          tags: |
+            ${{ steps.ad.outputs.db }}
+            ghcr.io/${{ steps.ad.outputs.sahip }}/botnet-db:latest
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: uretim
+    steps:
+      - uses: actions/checkout@v4
+      - name: Küme erişimi var mı?
+        id: kontrol
+        env:
+          KUBECONFIG_ICERIK: ${{ secrets.KUBECONFIG }}
+        run: |
+          if [ -z "$KUBECONFIG_ICERIK" ]; then
+            echo "KUBECONFIG secret'ı yok — deploy atlandı (imajlar GHCR'da hazır)."
+            echo "var=false" >> "$GITHUB_OUTPUT"
+          else
+            mkdir -p ~/.kube && printf '%s' "$KUBECONFIG_ICERIK" > ~/.kube/config && chmod 600 ~/.kube/config
+            echo "var=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Manifestleri uygula ve imajları güncelle
+        if: steps.kontrol.outputs.var == 'true'
+        run: |
+          kubectl apply -k veritabani/k8s
+          kubectl -n botnet set image statefulset/postgres postgres=${{ needs.build.outputs.db }}
+          kubectl -n botnet set image deployment/panel panel=${{ needs.build.outputs.panel }}
+          kubectl -n botnet rollout status deployment/panel --timeout=180s
+          kubectl -n botnet rollout status statefulset/postgres --timeout=180s
