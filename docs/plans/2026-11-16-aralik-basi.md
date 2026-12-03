@@ -91,4 +91,5 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
   - Koordinasyon aralığı 442 → 449 sn. Bluesky dönemi 29 Eki 15:20 – 30 Kas 23:59 UTC (artık ~2,5 gün değil, tüm Kasım); Bluesky link satırı 28.779.761 (işaretli hesaplar hariç).
   - Sırada: push → Colab 06 + 09 (Faruk).
 - ✅ 2026-12-03 — Push edildi (`6148069`; Murat'ın `veritabani/` commit'lerinin üstüne rebase, çakışma yok).
+- ✅ 2026-12-03 — **C.10 Colab (Faruk):** 06 (0,6 dk) ve 09 (1,9 dk) çalıştı; kontrol çıktılarının hepsi yerel denemeyle bire bir aynı (128 dosya, manifest farkı 0, tekrar ID 0, takma kimlik çakışması 0, koordinasyon aralığı 448,6 sn, beş kenar tablosu). `reddit_bluesky` son hâlinde (ortak dönem 29 Eki–30 Kas). Drive `İŞLENMİŞ/reddit_temiz/` güncel.
 - 🔄 2026-12-03 — **13. MetaMask:** commit `6284ea8`'e yükseltildi, defter 13 yerelde denendi (sayılar [MetaMask planında](2026-11-29-metamask-tehdit.md)). Defter 11 hesap yaşı kuyruğu bitince çalışır (yoksa Kasım'ın yeni yazarlarında `s_genc_hizli` boş kalır).
