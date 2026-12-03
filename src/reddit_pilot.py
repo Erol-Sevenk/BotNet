@@ -9,6 +9,7 @@ Kullanım:
     # varsayılan: 2026-04-01 2026-10-01, SUBREDDITS (docs/plans/2026-10-24-reddit-asil-toplama.md)
 """
 import gzip
+import http.client
 import json
 import sys
 import time
@@ -61,7 +62,8 @@ def get(kind: str, params: dict, backoff=lambda attempt: 15 * (attempt + 1),
                 wait = backoff(attempt)
             else:
                 raise RuntimeError(f"HTTP {e.code}: {msg[:200]}") from None
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError, json.JSONDecodeError):
+            # HTTPException: RemoteDisconnected, IncompleteRead; ConnectionError: bağlantı sıfırlandı
             wait = 30 * (attempt + 1)
         on_retry(f"    bekleniyor {wait}s (deneme {attempt + 1})")
         time.sleep(wait)
