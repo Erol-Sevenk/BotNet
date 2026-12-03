@@ -55,4 +55,17 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
 - **`bluesky.sqlite` saklanır** (Faruk, 2026-11-16). Parquet'in tek kaynağı (Colab'da yeniden üretilemez), bitişte ~8–9 GB. Gerçek DID içerdiği için yalnız Faruk'un bilgisayarında kalır; Drive'a ve ekibe gitmez.
 
 ## İlerleme
-- (henüz başlamadı)
+- ✅ 2026-12-01 — **A.1** Toplayıcı 00:00:02 UTC'de kendisi çıktı. `status`: 30.431.856 satır, 914.927 yazar, kripto 204.334 satır / 15.279 yazar; moderasyon işaretli 180.136 hesap (takendown 131.798, throttled 48.336, suspended 2); ilk/son dakika 2026-10-29T15:20 / 2026-12-01T00:00; veritabanı 10,3 GB (tahmin 8–9).
+- ✅ 2026-12-01 — **A.2** BlueskyPilot görevi devre dışı (FeedCollector, KisaltmaAcma, HesapYasi da devre dışı; 2026-12-02 kontrol).
+- ✅ 2026-12-01 — **A.3** Kısa link son turu 02:27 UTC'de bitti: 28.579 işlendi; `kisaltici.parquet` 935.236 kısa link, 926.939 açıldı (hata 1.252, ölü 1.354, yönlendirme yok 5.691), `sırada` 0. Drive o saatte bağlı değildi → 2026-12-02 elle kopyalandı.
+- ✅ 2026-12-01 — **A.4** Export (yazar = takma kimlik; moderasyon işaretli hesaplar hariç):
+
+  | Dosya | Satır | Yazar | Kısaltıcı satır | Kripto satır |
+  |---|---|---|---|---|
+  | `url_2026-11-05_2026-11-18` | 10.433.540 | 605.935 | 459.709 | 70.893 |
+  | `url_2026-11-18_2026-12-01` | 12.303.072 | 602.595 | 477.863 | 80.858 |
+
+  İki dosya veritabanındaki pencere sayısıyla (işaretli hesaplar hariç) bire bir aynı.
+- ✅ 2026-12-02 — **A.5** İki yeni dosya + `kisaltici.parquet` Drive `İŞLENMİŞ/`'de, SHA-256 yerelle aynı (pilot dosyası `url_2026-10-29_2026-11-05` da).
+- ⚠️ 2026-12-02 — Pilot dosyası (6 Kasım export'u) 6.564.021 satır; bugünkü veritabanında aynı pencere 6.043.149 → **520.872 satır**, 6 Kasım'dan sonra işaretlenen / kendini silen hesaplara ait.
+- ✅ 2026-12-02 — **Pilot yeniden export** (Faruk): `url_2026-10-29_2026-11-05` → 6.043.149 satır, 487.729 yazar, kısaltıcı 260.249 (eski: 6.564.021 / 496.695 / 261.749). Drive'daki dosya değiştirildi, SHA-256 aynı. Eski dosyanın yedeği yalnız yerel geçici klasörde. Pilot raporu (`bluesky-pilot-raporu.md`) veritabanından okuduğu için etkilenmez; 09 yeni dosyayla çalışacak.
