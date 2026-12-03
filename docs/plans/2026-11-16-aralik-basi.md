@@ -69,3 +69,24 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
 - ✅ 2026-12-02 — **A.5** İki yeni dosya + `kisaltici.parquet` Drive `İŞLENMİŞ/`'de, SHA-256 yerelle aynı (pilot dosyası `url_2026-10-29_2026-11-05` da).
 - ⚠️ 2026-12-02 — Pilot dosyası (6 Kasım export'u) 6.564.021 satır; bugünkü veritabanında aynı pencere 6.043.149 → **520.872 satır**, 6 Kasım'dan sonra işaretlenen / kendini silen hesaplara ait.
 - ✅ 2026-12-02 — **Pilot yeniden export** (Faruk): `url_2026-10-29_2026-11-05` → 6.043.149 satır, 487.729 yazar, kısaltıcı 260.249 (eski: 6.564.021 / 496.695 / 261.749). Drive'daki dosya değiştirildi, SHA-256 aynı. Eski dosyanın yedeği yalnız yerel geçici klasörde. Pilot raporu (`bluesky-pilot-raporu.md`) veritabanından okuduğu için etkilenmez; 09 yeni dosyayla çalışacak.
+- ✅ 2026-12-03 — **B.6** Kasım indirildi (16 dosya, 8 subreddit). İlk deneme bellek baskısıyla durdu, yeniden başlatınca kalan 7 dosya indi; hata yok, her dosyada ayın 30 günü var. Ekim'e göre satır: Bitcoin, stocks, CryptoMarkets artışta; pennystocks yorum −%42, defi yorum −%47, CryptoMoonShots gönderi −%58 / yorum −%72 (günlük dağılım boşluksuz → etkinlik düşüşü).
+- ✅ 2026-12-03 — **B.7** MANIFEST +16, `verify` OK, commit `6520fd3`.
+- ✅ 2026-12-03 — **B.8** 16 dosya Drive `HAM/reddit-arcticshift/`'te (toplam 130), SHA-256 16/16 aynı.
+- ✅ 2026-12-03 — **B.9** HesapYasi görevi etkin ve çalışıyor: 229.646 yazar, 24.508 sırada.
+- ✅ 2026-12-03 — **Yerel deneme** (`reddit_parquet` + `reddit_edges`, geçici klasör; Drive'a yazılmadı; Bluesky üç dosya, pilot yeniden export'lu). 128 dosya kullanıldı (SatoshiStreetBets 2 dosya dışarıda), manifest farkı 0, tekrar ID 0, takma kimlik çakışması 0. Colab sayıları bununla karşılaştırılır:
+
+  | | Ekim'e kadar (11-15) | Kasım dahil | Fark |
+  |---|---:|---:|---:|
+  | Gönderi | 87.651 | 96.383 | +8.732 |
+  | Yorum | 1.255.715 | 1.423.193 | +167.478 |
+  | Yazar | 205.114 | 229.622 | +24.508 |
+  | `yanit` kenarı | 894.463 | 1.030.651 | +136.188 |
+  | `bahis` kenarı | 1.670 | 1.845 | +175 |
+  | `co_url` çifti (≥1) / yazar | 3.911 / 1.850 | 4.445 / 2.090 | +534 / +240 |
+  | `co_url` çifti (≥2) | 136 | 148 | +12 |
+  | `es_zamanli` | 110 | 120 | +10 |
+  | `reddit_bluesky` kenarı / Reddit yazarı | 1.365 / 84 | 4.653 / 347 | +3.288 / +263 |
+  | Bluesky'yle ortak link (24 sa) | 68 | 425 | +357 |
+
+  - Koordinasyon aralığı 442 → 449 sn. Bluesky dönemi 29 Eki 15:20 – 30 Kas 23:59 UTC (artık ~2,5 gün değil, tüm Kasım); Bluesky link satırı 28.779.761 (işaretli hesaplar hariç).
+  - Sırada: push → Colab 06 + 09 (Faruk).
