@@ -38,4 +38,4 @@ MetaMask `eth-phishing-detect` kara listesi yalnız Reddit zayıf etiketinde kul
   - Liste değişti: Reddit'te `premu.xyz`, `flakeswap.finance`, `darknetbible.info` listeden çıktı; `clearchain.lol`, `urljetz.com`, `tronflare.net` yeni eşleşti. TwiBot'ta `eversol.one`, `raceequalitymatters.com` çıktı. → **Reddit zayıf etiketinin zararlı-link sinyali değişir** (186 → 180 yazar); altın set sonuçları (precision 0,906) eski sinyalle hesaplandı.
   - TwiBot-22 hâlâ sinyalsiz: bot oranı train %8,2 (taban %5,6), val %19,0 (%25,8), test %33,3 (%24,7; 12 yazar).
   - Bluesky: eşleşenlerde `crypto` oranı %3,4 (taban %0,7); en sık `2.vu` 112, `perpdexguide.com` 59, `urljetz.com` 41.
-  - Sırada: push → Colab 06 sonrası defter 13 (Drive'da eski `tehdit/` silinir). Defter 11 hesap yaşı kuyruğu bitince (Kasım'ın 24.508 yeni yazarı).
+- ✅ 2026-12-03 **Colab'da defter 13 (Faruk):** `ozet.json` yerel denemeyle bire bir aynı; Drive `İŞLENMİŞ/tehdit/` yeni commit'le yazıldı. Sırada: defter 11, hesap yaşı kuyruğu bitince (Kasım'ın 24.508 yeni yazarı).
