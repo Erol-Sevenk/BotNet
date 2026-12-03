@@ -351,7 +351,7 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 
 ## 7. Reddit — `reddit_temiz/`
 
-Arctic Shift'ten 8 subreddit, Nisan–Ekim 2026 (aylık yenilenir; son: 2026-11-03; r/ethereum ve r/defi 2026-11-15'te aynı dönemle eklendi, [plan](plans/2026-11-15-ethereum-defi-ekleme.md); toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
+Arctic Shift'ten 8 subreddit, Nisan–Kasım 2026 (aylık yenilenir; son: 2026-12-03, Kasım; r/ethereum ve r/defi 2026-11-15'te aynı dönemle eklendi, [plan](plans/2026-11-15-ethereum-defi-ekleme.md); toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
 
 ```python
 R = f"{processed}/reddit_temiz"
@@ -368,49 +368,49 @@ con.sql(f"""
 
 | Subreddit | Gönderi | Yorum |
 |---|---|---|
-| Bitcoin | 19.113 | 373.618 |
-| CryptoCurrency | 28.840 | 229.179 |
-| CryptoMarkets | 8.514 | 54.127 |
-| CryptoMoonShots | 2.678 | 6.803 |
-| defi | 3.616 | 29.280 |
-| ethereum | 1.376 | 26.991 |
-| pennystocks | 6.416 | 104.469 |
-| stocks | 17.098 | 431.248 |
-| **Toplam** | **87.651** | **1.255.715** |
+| Bitcoin | 21.594 | 431.770 |
+| CryptoCurrency | 31.215 | 245.511 |
+| CryptoMarkets | 9.321 | 58.052 |
+| CryptoMoonShots | 2.818 | 7.000 |
+| defi | 3.898 | 30.477 |
+| ethereum | 1.499 | 30.125 |
+| pennystocks | 6.782 | 108.982 |
+| stocks | 19.256 | 511.276 |
+| **Toplam** | **96.383** | **1.423.193** |
 
-### 7.1 `post.parquet` — gönderiler (87.651 satır)
+### 7.1 `post.parquet` — gönderiler (96.383 satır)
 
 | Sütun | Tür | Anlam | Not |
 |---|---|---|---|
 | `id` | VARCHAR | Gönderi (`t3_…`) | Yorumların `link_id` / `parent_id` biçimiyle aynı; tekrar yok |
-| `author_id` | VARCHAR | Yazar (`r_…`, takma kimlik) | Silinmiş yazar NULL: 2.041 (%2,3) |
-| `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | 2026-04-01 → 2026-10-31 |
+| `author_id` | VARCHAR | Yazar (`r_…`, takma kimlik) | Silinmiş yazar NULL: 2.041 (%2,1) |
+| `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | 2026-04-01 → 2026-11-30 |
 | `subreddit` | VARCHAR | Subreddit | |
 | `title` | VARCHAR | Başlık | Bahisler maskeli |
 | `selftext` | VARCHAR | Metin | Yalnız `metin_durumu = 'dolu'` ise dolu; bahisler maskeli |
 | `url` | VARCHAR | Gönderinin linki | Metin gönderisinde kendi Reddit adresi; yoksa NULL |
 | `score`, `num_comments` | BIGINT | Puan, yorum sayısı | Toplama anındaki değer |
 | `flair` | VARCHAR | Gönderi etiketi (`link_flair_text`) | Subreddit'e özgü; ~%33 boş |
-| `metin_durumu` | VARCHAR | `dolu` 30.747 · `bos` 15.237 (link gönderisi) · `kaldirildi` 41.461 · `silindi` 206 | ⚠️ Gönderilerin **%47,3'ü** moderasyonla kaldırılmış |
-| `mention_ids` | VARCHAR[] | Başlık, metin ve linkte bahsedilen hesaplar (`r_…`) | 417 gönderide |
+| `metin_durumu` | VARCHAR | `dolu` 33.873 · `bos` 16.079 (link gönderisi) · `kaldirildi` 46.225 · `silindi` 206 | ⚠️ Gönderilerin **%48,0'ı** moderasyonla kaldırılmış |
+| `mention_ids` | VARCHAR[] | Başlık, metin ve linkte bahsedilen hesaplar (`r_…`) | 453 gönderide |
 
-### 7.2 `comment.parquet` — yorumlar (1.255.715 satır)
+### 7.2 `comment.parquet` — yorumlar (1.423.193 satır)
 
 | Sütun | Tür | Anlam | Not |
 |---|---|---|---|
 | `id` | VARCHAR | Yorum (`t1_…`) | Tekrar yok |
-| `author_id` | VARCHAR | Yazar (`r_…`) | Silinmiş yazar NULL: 114.818 (%9,1) |
+| `author_id` | VARCHAR | Yazar (`r_…`) | Silinmiş yazar NULL: 115.233 (%8,1) |
 | `created_at` | TIMESTAMPTZ | Paylaşım zamanı (UTC) | |
 | `subreddit` | VARCHAR | Subreddit | |
-| `link_id` | VARCHAR | Yorumun gönderisi (`t3_…`) | %98,5'i `post.parquet`'te var |
-| `parent_id` | VARCHAR | Yanıtlanan öğe: gönderi (`t3_…`) veya yorum (`t1_…`) | %98,7'si veride var (gerisi dönem öncesi / başka yerde) |
+| `link_id` | VARCHAR | Yorumun gönderisi (`t3_…`) | %98,7'si `post.parquet`'te var |
+| `parent_id` | VARCHAR | Yanıtlanan öğe: gönderi (`t3_…`) veya yorum (`t1_…`) | %98,9'u veride var (gerisi dönem öncesi / başka yerde) |
 | `body` | VARCHAR | Metin | Yalnız `metin_durumu = 'dolu'` ise dolu; bahisler maskeli |
 | `score` | BIGINT | Puan | Toplama anındaki değer |
-| `moderator` | BOOLEAN | Moderatör olarak işaretli yorum | 23.075 |
-| `metin_durumu` | VARCHAR | `dolu` 1.140.910 · `kaldirildi` 110.359 (%8,8) · `silindi` 4.446 | |
-| `mention_ids` | VARCHAR[] | Bahsedilen hesaplar (`r_…`) | 2.402 yorumda |
+| `moderator` | BOOLEAN | Moderatör olarak işaretli yorum | 25.617 |
+| `metin_durumu` | VARCHAR | `dolu` 1.308.031 · `kaldirildi` 110.716 (%7,8) · `silindi` 4.446 | |
+| `mention_ids` | VARCHAR[] | Bahsedilen hesaplar (`r_…`) | 2.710 yorumda |
 
-### 7.3 `author.parquet` — yazarlar (205.114 satır)
+### 7.3 `author.parquet` — yazarlar (229.622 satır)
 
 | Sütun | Tür | Anlam |
 |---|---|---|
@@ -418,36 +418,36 @@ con.sql(f"""
 | `gonderi`, `yorum`, `moderator_yorum` | BIGINT | Sayılar (veri dönemi içinde) |
 | `ilk`, `son` | TIMESTAMPTZ | Veride ilk ve son görülme (hesap yaşı değil) |
 | `subreddit_sayisi` | BIGINT | Paylaştığı farklı subreddit |
-| `ad_bot_kalibi` | BOOLEAN | AutoModerator veya adı "bot" ile biten hesap (140). Veri kaynaklarındaki "kendini bot tanıtan" kontrol grubu |
+| `ad_bot_kalibi` | BOOLEAN | AutoModerator veya adı "bot" ile biten hesap (156). Veri kaynaklarındaki "kendini bot tanıtan" kontrol grubu |
 
-- İki tabloda da görünen yazar: 14.856.
+- İki tabloda da görünen yazar: 16.301. Kasım'da ilk kez görünen: 24.572.
 - ⚠️ `ad_bot_kalibi` bir etiket sinyali: **modele özellik olarak verme** (döngüsellik kuralı).
 
-### 7.4 `url.parquet` — içerik × link (177.959 satır)
+### 7.4 `url.parquet` — içerik × link (196.889 satır)
 
 | Sütun | Tür | Anlam |
 |---|---|---|
 | `kaynak_id` | VARCHAR | Gönderi (`t3_…`) veya yorum (`t1_…`) |
 | `author_id`, `created_at`, `subreddit` | | Kaynaktan kopya |
-| `kaynak` | VARCHAR | `gonderi_linki` 85.613 · `gonderi_metni` 15.764 · `yorum` 76.582 |
+| `kaynak` | VARCHAR | `gonderi_linki` 94.345 · `gonderi_metni` 17.518 · `yorum` 85.039 |
 | `url` | VARCHAR | Link (markdown `\` ve `&amp;` temizlenmiş, profil linkleri maskeli) |
 | `domain`, `url_norm` | VARCHAR | TwiBot `tweet_url` (§4.8) ve Bluesky ile **aynı normalizasyon** (`twibot_tweets.url_sql`) |
-| `reddit_ici` | BOOLEAN | reddit.com / redd.it / redditmedia.com bağlantısı (118.200; metin gönderilerinin kendi adresi dahil) |
-| `kisaltici` | BOOLEAN | Kısaltıcı (334; `SHORTENERS` listesinin tamamı, ek markalar dahil) |
+| `reddit_ici` | BOOLEAN | reddit.com / redd.it / redditmedia.com bağlantısı (131.374; metin gönderilerinin kendi adresi dahil) |
+| `kisaltici` | BOOLEAN | Kısaltıcı (373; `SHORTENERS` listesinin tamamı, ek markalar dahil) |
 
 - İçerik başına tekil: aynı yorumdaki aynı link bir kez sayılır.
-- Dış link (`NOT reddit_ici`): 32.370 tekil `url_norm`, 7.338 domain, 13.910 yazar.
+- Dış link (`NOT reddit_ici`): 35.378 tekil `url_norm`, 7.930 domain, 15.065 yazar. Kasım'da 5.783 dış link satırı, 1.716 yazar.
 
 ### 7.5 Gizlilik, kontrol ve yeniden üretim
 
 - **Takma kimlik:** `author_id = 'r_' + sha256(tuz + küçük harf ad)` ifadesinin ilk 12 karakteri. Tuz ekipte paylaşılmaz (Faruk'un Colab gizli anahtarı); Bluesky'deki takma kimliklerle aynı tuz. Çakışma 0. `author_fullname` alınmadı.
 - **Bahisler:** `u/ad` ve `reddit.com/u|user/ad` → `[kullanici]` (maskelemeden sonra kalan 0); bahsedilen hesaplar `mention_ids`'te. Metinde başka biçimde geçen adlar olabilir → metin kişisel veri, çıktıda gösterme. ⚠️ Profil subreddit'i `r/u_ad` maskelenmiyor (2026-11-20; altın set kartlarında `gold_set.py` maskeliyor); Kasım verisiyle kaynakta düzeltilecek ([plan](plans/2026-11-20-kart-maske-duzeltme.md)).
-- **Kontrol (`kontrol.json`):** 112 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
-- **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır.
+- **Kontrol (`kontrol.json`):** 128 ham dosyanın hepsi `MANIFEST.csv` özetiyle eşleşti; tekrar ID yok. r/SatoshiStreetBets (yalnız pilot ayı) dışarıda.
+- **Yeniden üretim:** `notebooks/06_reddit_parquet.ipynb` (Colab; `PSEUDONYM_SALT` gizli anahtarı gerekir). Aylık yenileme: yeni ayı indir (`src/reddit_pilot.py`) → `python src/manifest.py update` → push → ham dosyaları Drive'a yükle → 06'yı çalıştır. ⚠️ 06 `reddit_temiz/` klasörünü baştan yazar: içindeki `edge_turetilmis/` (09) ve `zayif_etiket.parquet` (11) silinir → ardından 09 ve 11 de çalıştırılmalı.
 
 ### 7.6 `edge_turetilmis/` — Reddit kenarları
 
-TwiBot-22 §4.10 ile **aynı şema ve aynı Co-URL kuralları**; Erol'un grafik kodu iki veri setinde değişmeden çalışır. Üretim: `notebooks/09_reddit_kenar.ipynb` (aylık yenilemeden sonra yeniden çalıştır), [plan](plans/2026-11-06-reddit-kenar.md). Sayılar 2026-11-15 (Nisan–Ekim, 8 subreddit) yerel denemesinden, 2026-11-16 Colab çalıştırmasıyla bire bir aynı; güncelleri `edge_turetilmis/kontrol.json`.
+TwiBot-22 §4.10 ile **aynı şema ve aynı Co-URL kuralları**; Erol'un grafik kodu iki veri setinde değişmeden çalışır. Üretim: `notebooks/09_reddit_kenar.ipynb` (aylık yenilemeden sonra yeniden çalıştır), [plan](plans/2026-11-06-reddit-kenar.md). Sayılar 2026-12-03 (Nisan–Kasım, 8 subreddit; Bluesky 29 Eki–30 Kas) Colab çalıştırmasından, yerel denemeyle bire bir aynı; güncelleri `edge_turetilmis/kontrol.json`.
 
 ```python
 redge = f"read_parquet('{R}/edge_turetilmis/*/*.parquet', hive_partitioning=true)"
@@ -456,21 +456,22 @@ con.sql(f"SELECT relation, count(*), sum(weight) FROM {redge} GROUP BY 1")
 
 | İlişki | Yön | Anlam | Kenar | Kapsadığı yazar |
 |---|---|---|---:|---:|
-| `yanit` | yönlü | `source_id` yorum yazdı → yanıtlanan gönderi/yorum `target_id`'nin; `weight` = yanıt sayısı | 894.463 | 181.592 (%89) |
-| `bahis` | yönlü | `source_id` metninde `target_id`'den bahsetti (`mention_ids`) | 1.670 | 1.916 |
-| `co_url` | yönsüz, `source_id < target_id` | aynı linki paylaştılar; `weight` = ortak link | 3.911 | 1.850 (%0,9) |
-| `es_zamanli` | yönsüz | ilk paylaşımları ≤ 442 sn arayla; `co_url` alt kümesi | 110 | 159 |
-| `reddit_bluesky` | `r_…` → `b_…` | aynı linki iki platformda ≤ 24 saat arayla paylaştılar | 1.365 | 84 Reddit yazarı |
+| `yanit` | yönlü | `source_id` yorum yazdı → yanıtlanan gönderi/yorum `target_id`'nin; `weight` = yanıt sayısı | 1.030.651 | 203.981 (%89) |
+| `bahis` | yönlü | `source_id` metninde `target_id`'den bahsetti (`mention_ids`) | 1.845 | 2.137 |
+| `co_url` | yönsüz, `source_id < target_id` | aynı linki paylaştılar; `weight` = ortak link | 4.445 (≥ 2: 148) | 2.090 (%0,9) |
+| `es_zamanli` | yönsüz | ilk paylaşımları ≤ 449 sn arayla; `co_url` alt kümesi | 120 | 173 |
+| `reddit_bluesky` | `r_…` → `b_…` | aynı linki iki platformda ≤ 24 saat arayla paylaştılar | 4.653 (≥ 2: 60) | 347 Reddit yazarı |
 
-- **Co-URL adayları:** Reddit içi link, ana sayfa (`url_norm` = domain) ve açılmamış kısa link dışarıda; açılan kısa linkler hedef `url_norm` ile (§10). Yalnız 2–100 hesabın paylaştığı linkler (`reddit_bluesky`'de iki platformun toplamı). Koordinasyon aralığı veriden (ilk iki hesabın ilk paylaşımı arasındaki sürenin %10'luk dilimi): Reddit'te 442 sn (TwiBot'ta 776; 6 subreddit'le 335 sn'ydi, aralık veriden hesaplandığı için yeni veriyle değişir).
+- **Co-URL adayları:** Reddit içi link, ana sayfa (`url_norm` = domain) ve açılmamış kısa link dışarıda; açılan kısa linkler hedef `url_norm` ile (§10). Yalnız 2–100 hesabın paylaştığı linkler (`reddit_bluesky`'de iki platformun toplamı). Koordinasyon aralığı veriden (ilk iki hesabın ilk paylaşımı arasındaki sürenin %10'luk dilimi): Reddit'te 449 sn (TwiBot'ta 776; Ekim'e kadar 442, 6 subreddit'le 335 sn'ydi, aralık veriden hesaplandığı için yeni veriyle değişir).
 - **Ağırlık eşiği uygulanmadı:** tüm çiftler var; eşiği modelde seç. Reddit'te etiket olmadığı için eşik TwiBot-22 val'de seçilir veya altın setle doğrulanır. `kontrol.json` → `kenar`: eşik (1, 2, 3, 5) başına kenar ve kapsanan Reddit yazarı.
 - ⚠️ `co_url` Reddit'te seyrek: dış linklerin %96'sını tek yazar paylaşmış. Ana yapı `yanit`.
-- ⚠️ `reddit_bluesky` şimdilik yalnız ~2,5 günlük ortak dönemden (Bluesky 2026-10-29'dan, Reddit 2026-10-31'e kadar); Aralık başında Kasım verisiyle büyür. Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil.
+- `reddit_bluesky` **son hâlinde** (karar 13): ortak dönem 2026-10-29 15:20 – 2026-11-30 (~33 gün); 425 link 24 saat içinde iki platformda. Bluesky toplaması bittiği için bundan sonraki aylık yenilemelerde değişmez (yeni Reddit ayının Bluesky karşılığı yok). Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil. Kasım'da ilk kez görünen Reddit yazarları 653 kenarda.
+- ⚠️ Kasım `co_url` / `es_zamanli`'yi az büyüttü: ağırlık ≥ 2 olan 148 `co_url` kenarının yalnız 2'si Kasım'ın yeni yazarlarına değiyor.
 - Düğümler: `r_…` → `reddit_temiz/author.parquet`; `b_…` → `bluesky/url_*.parquet` (`author_id`).
 
 ### 7.7 `reddit_hesap_yasi.parquet` — hesap yaşı vekili (`İŞLENMİŞ/` kökünde)
 
-Reddit genelinde (subreddit filtresi yok) yazarın ilk yorum ve ilk gönderi zamanı (Arctic Shift). Faruk'un bilgisayarında sürekli sorgulanıyor; dosya 2 saatte bir Drive'da yenilenir. Sıra: ≥2 içerikli yazarlar (çoktan aza), sonra tek içerikliler. 2026-11-06'da başladı; 2026-11-15'te r/ethereum ve r/defi ile yazar sayısı 205 bine çıktı, yeni yazarlar aynı sıraya girdi. [Plan](plans/2026-11-06-reddit-hesap-yasi-tum.md), `src/reddit_author_age.py`.
+Reddit genelinde (subreddit filtresi yok) yazarın ilk yorum ve ilk gönderi zamanı (Arctic Shift). Faruk'un bilgisayarında sürekli sorgulanıyor; dosya 2 saatte bir Drive'da yenilenir. Sıra: ≥2 içerikli yazarlar (çoktan aza), sonra tek içerikliler. 2026-11-06'da başladı; 2026-11-15'te r/ethereum ve r/defi ile yazar sayısı 205 bine çıktı, yeni yazarlar aynı sıraya girdi. Nisan–Ekim yazarları 2026-11-17'de bitti (205.134 tamam, 4 bulunamadı); Kasım'ın 24.508 yeni yazarı 2026-12-03'te sıraya girdi (~1.000 yazar/sa; bitene kadar dosyada eksik). [Plan](plans/2026-11-06-reddit-hesap-yasi-tum.md), `src/reddit_author_age.py`.
 
 | Sütun | Tür | Anlam |
 |---|---|---|
@@ -519,7 +520,7 @@ Yazar başına dört bağımsız sinyal ve skor; **skor ≥ 2 = şüpheli** (kar
 - **Örtüşme az ve tek yönlü:** 91 şüphelinin 79'u `s_zararli_link` + `s_kopya_metin`. Kara listedeki linklerin çoğu üç alan adı ailesinde (`switcher.finance`/`.fi` 87 yazar, `flips.fi` 63, `covert.exchange` 15), büyük kısmı r/defi yorumlarında, Haziran–Temmuz'da yoğun → büyük olasılıkla tek kampanya: aynı şablon metin + kara listedeki link (metinden linkler silinince de örtüşme sürüyor; iki ayrı davranış). Şüpheli kümesi bu kampanyaya baskın; altın sette alan adı ailesi başına üst sınır konur.
 - **Doğrulama:** kaldırılma oranı her sinyalde tabanın üstünde (en çok `s_genc_hizli`; ama orada AutoMod'un yaş kuralları da etkili). Kampanya hesapları moderasyonla kaldırılmamış (%2,4 ≈ taban) → kaldırılma tek başına zayıf bir doğrulama.
 - **Eşik duyarlılığı** (`zayif_etiket_kontrol.json` → `esik_duyarlilik`): yaş ≤ 90 gün → 589; günlük ≥ 10 → 111; kopya ≥ 5 yazar → 172; `co_url` ≥ 1 → 1.850, ≥ 3 → 189.
-- Kasım verisiyle (Aralık başı) yeniden üretilir; OSINT arşivi Kasım'ı tam kapsar ama beklenen eşleşme yine ~0 ([veri kaynakları §5](veri-kaynaklari.md)).
+- ⚠️ **2026-12-03'ten beri Drive'da yok:** 06'nın Kasım çalıştırması `reddit_temiz/`'i baştan yazdı; 11, Kasım yazarlarının hesap yaşı bitince yeni MetaMask commit'iyle (`6284ea8`) yeniden çalışır. Beklenen değişim: `s_zararli_link` 186 → 180 yazar (listeden 3 alan adı çıktı, 3 yeni eşleşti; §11). Yukarıdaki sayılar ve altın set sonuçları (§7.9) 19 Kasım sürümünden. OSINT arşivi Kasım'ı tam kapsar ama beklenen eşleşme yine ~0 ([veri kaynakları §5](veri-kaynaklari.md)).
 
 ### 7.9 `altin_set/` — elle etiketlenmiş Reddit hesapları (`İŞLENMİŞ/` kökünde)
 
@@ -684,15 +685,18 @@ test = con.sql(f"""SELECT * FROM '{C}/user.parquet' JOIN '{C}/user_features.parq
 
 ## 9. Bluesky — `bluesky/`
 
-Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkleri**: gönderi metni, takip ve yanıt bilgisi yok. Toplama Faruk'un bilgisayarında sürekli çalışıyor (`src/bluesky_pilot.py run`); dosyalar dönem dönem `export` ile üretilip Drive'a konur. Kaynak, saklanan alanlar ve kurallar: [veri kaynakları §7](veri-kaynaklari.md). Pilot bulguları: [Bluesky pilot raporu](bluesky-pilot-raporu.md).
+Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkleri**: gönderi metni, takip ve yanıt bilgisi yok. Toplama Faruk'un bilgisayarında 2026-10-29 15:20 – 2026-12-01 00:00 UTC arasında çalıştı ve **bitti** (karar 13; `src/bluesky_pilot.py run`); dosyalar `export` ile üretilip Drive'a kondu, veri seti artık değişmez. Kaynak, saklanan alanlar ve kurallar: [veri kaynakları §7](veri-kaynaklari.md). Pilot bulguları: [Bluesky pilot raporu](bluesky-pilot-raporu.md).
 
 > **Rol (karar 2, 6):** platformlar arası Co-URL kenarı (Reddit ↔ Bluesky aynı link, 24 saat içinde) + Bluesky içi Co-URL. Etiket yok. Moderasyon işaretli hesapların (takendown, throttled) satırları dosyada **yok** (karar 8); kendi silinen gönderi ve hesaplar toplama sırasında silindi.
 
 | Dosya | Pencere (UTC) | Satır | Gönderi | Yazar | Boyut |
 |---|---|---:|---:|---:|---:|
-| `url_2026-10-29_2026-11-05.parquet` | 2026-10-29 15:20 → 2026-11-05 16:00 (pilot) | 6.564.021 | 5.948.886 | 496.695 | 492 MB |
-| `url_2026-11-05_2026-11-18.parquet` | 2026-11-05 16:00 → 2026-11-18 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
-| `url_2026-11-18_2026-12-01.parquet` | 2026-11-18 00:00 → 2026-12-01 00:00 | planlanan (toplama sürüyor; 2026-12-01'den sonra) | | | |
+| `url_2026-10-29_2026-11-05.parquet` | 2026-10-29 15:20 → 2026-11-05 16:00 (pilot) | 6.043.149 | 5.496.907 | 487.729 | 460 MB |
+| `url_2026-11-05_2026-11-18.parquet` | 2026-11-05 16:00 → 2026-11-18 00:00 | 10.433.540 | 9.479.915 | 605.935 | 794 MB |
+| `url_2026-11-18_2026-12-01.parquet` | 2026-11-18 00:00 → 2026-12-01 00:00 | 12.303.072 | 11.162.950 | 602.595 | 913 MB |
+| **Toplam** | | **28.779.761** | **26.139.765** | **890.707** (tekil) | 2,17 GB |
+
+- Pilot dosyası 2026-12-02'de bitişteki moderasyon / silme durumuyla yeniden üretildi (önce 6.564.021 satır; 520.872 satır sonradan işaretlenen ya da kendini silen hesaplardandı). Üç dosya aynı kuralla: toplamada 1.652.032 satır moderasyon işaretli 180.136 hesaba ait olduğu için dışarıda.
 
 ```python
 shutil.copytree(processed / "bluesky", "/content/bluesky", dirs_exist_ok=True)
@@ -714,26 +718,27 @@ con.sql(f"""
 | `post_id` | VARCHAR | Gönderi (DID/rkey'in tuzlu hash'i, 16 karakter) | Bir gönderide birden çok link → aynı `post_id` birden çok satırda (gönderi başına 1,10) |
 | `author_id` | VARCHAR | Yazar (`b_…`, takma kimlik) | Reddit `r_…` ile aynı tuz, farklı önek; **iki platform arasında hesap eşleştirmesi yok** |
 | `created_at` | TIMESTAMPTZ | Jetstream'in olayı gördüğü an (UTC) | **Zaman için bunu kullan** |
-| `posted_at` | TIMESTAMPTZ | Gönderinin kendi `createdAt`'i (istemci saati) | ⚠️ %13,6'sı `created_at`'ten 1 günden fazla eski (geriye tarihlenmiş/içe aktarılmış; 9.765'i 2024 öncesi) |
-| `lang` | VARCHAR | Dil(ler), virgülle | Boş %36,9; en 2,80 M · ja 295 bin · fr 161 bin · de 145 bin · es 135 bin |
-| `crypto` | BOOLEAN | Metinde veya linkte kripto kalıbı (`CRYPTO_RE`) | 50.728 satır (%0,8). Kelime/cashtag kalıbı, yanlış pozitifi var; metin saklanmadığı için yeniden hesaplanamaz |
+| `posted_at` | TIMESTAMPTZ | Gönderinin kendi `createdAt`'i (istemci saati) | ⚠️ %12,1'i `created_at`'ten 1 günden fazla eski (geriye tarihlenmiş/içe aktarılmış; 60.502'si 2024 öncesi) |
+| `lang` | VARCHAR | Dil(ler), virgülle | Boş %36,1; en 12,3 M · ja 1,46 M · es 639 bin · fr 603 bin · de 571 bin |
+| `crypto` | BOOLEAN | Metinde veya linkte kripto kalıbı (`CRYPTO_RE`) | 201.489 satır (%0,7). Kelime/cashtag kalıbı, yanlış pozitifi var; metin saklanmadığı için yeniden hesaplanamaz |
 | `url` | VARCHAR | Link (facet + dış bağlantı önizlemesi) | bsky.app / bsky.social / go.bsky.app iç linkleri toplamada atıldı |
-| `domain`, `url_norm` | VARCHAR | TwiBot `tweet_url` (§4.8) ve Reddit `url.parquet` (§7.4) ile **aynı normalizasyon** (`twibot_tweets.url_sql`) | 4,40 M farklı `url_norm`, 217 bin domain |
-| `kisaltici` | BOOLEAN | Kısaltıcı (`twibot_tweets.SHORTENERS`) | 261.749 satır (%4,0); dlvr.it, bit.ly, is.gd en çok |
+| `domain`, `url_norm` | VARCHAR | TwiBot `tweet_url` (§4.8) ve Reddit `url.parquet` (§7.4) ile **aynı normalizasyon** (`twibot_tweets.url_sql`) | 18,33 M farklı `url_norm`, 526 bin domain |
+| `kisaltici` | BOOLEAN | Kısaltıcı (`twibot_tweets.SHORTENERS`) | 1.197.821 satır (%4,2); dlvr.it 320 bin, bit.ly 247 bin, is.gd 233 bin |
 
-- ≥2 farklı yazarın paylaştığı `url_norm`: 301.770 (Bluesky içi Co-URL adayı). TwiBot'taki gibi çok yaygın linkleri kenardan çıkar (k ≤ 100 sınırı, §4.10).
+- Sayılar üç dosyanın toplamı (2026-12-03).
+- ≥2 farklı yazarın paylaştığı `url_norm`: 1.353.746 (Bluesky içi Co-URL adayı; kenar henüz üretilmedi, [Aralık başı planı](plans/2026-11-16-aralik-basi.md) 13b). TwiBot'taki gibi çok yaygın linkleri kenardan çıkar (k ≤ 100 sınırı, §4.10).
 - Hesap bilgisi (açılış tarihi, takipçi) dosyada yok; yalnız kripto bayraklı yazarlar için yerelde toplu sayı var (pilot raporu §5).
 
 ### 9.2 Kullanım uyarıları
 
 1. **Yalnız linkli gönderiler:** linksiz gönderi, yanıt, alıntı, beğeni, repost ve takip yok → Bluesky'de yanıt/takip grafiği kurulamaz; yalnız ortak link kenarı.
 2. **Hesap eşleştirmesi yok:** Reddit yazarı ile Bluesky yazarı arasındaki kenar "aynı linki paylaştılar" demek, "aynı kişi" değil.
-3. **Kısaltıcılar açılmadı:** `kisaltici` satırları başka platformdaki uzun linkle eşleşmez; açılana kadar kenar dışında bırak.
+3. **Kısaltıcılar ayrı tabloda açıldı (§10):** `kisaltici` satırını `kisaltici.parquet` hedefiyle eşle; açılmayanları (%0,9) kenar dışında bırak. Kenar tabloları (§7.6) bunu kendisi yapıyor.
 4. **Gizlilik:** URL'ler kişisel sayfa içerebilir; çıktıda tekil link/hesap gösterme, toplu sayı ver.
 
 ## 10. Açılan kısa linkler — `kisaltici.parquet`
 
-Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayarında her gün yeni linkler açılır ve dosya Drive'da yenilenir ([plan](plans/2026-11-06-kisaltici-acma.md), `src/resolve_shorteners.py`). **Yalnız kısaltıcı sunucusuna istek atıldı**; hedef site ziyaret edilmedi.
+Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayarında her gün açıldı; Bluesky toplaması bitince son tur 2026-12-01'de çalıştı ve görev kapatıldı (**son hâli**: 935.236 kısa link, 926.939 açıldı; ölü 1.354, yönlendirme yok 5.691, hata 1.252) ([plan](plans/2026-11-06-kisaltici-acma.md), `src/resolve_shorteners.py`). **Yalnız kısaltıcı sunucusuna istek atıldı**; hedef site ziyaret edilmedi.
 
 | Sütun | Tür | Anlam |
 |---|---|---|
@@ -747,7 +752,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 
 - Kullanım: Co-URL ve OSINT eşleşmesinde `coalesce(hedef_url_norm, url_norm)`. Kenar tabloları (§7.6) bunu kendisi yapıyor.
 - Kısaltıcının kendi uyarı sayfasına yönlenen link (ör. `bitly.com/a/warning`) kendi başına zararlı sinyali.
-- Pilot birikimi (~217 bin link) ilk günlerde açılıyor; tablo büyüdükçe kenarlar yeniden üretilmeli.
+- Reddit kısa linkleri (373) bu tabloda yok; kuyruk yalnız Bluesky'den beslendi → Reddit'te açılmamış kısa linkler kenar dışında.
 
 ## 11. Tehdit — `tehdit/` (`İŞLENMİŞ/` kökünde)
 
@@ -762,9 +767,10 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 - **Eşleşme kuralı:** linkin alan adı ya da üst alan adı kara listede ve hiçbiri beyaz listede değil. `fuzzylist` (benzer yazım) kullanılmaz.
 - **Girdiler:** Reddit `url.parquet` (`reddit_ici` hariç), `bluesky/url_*.parquet`, TwiBot-22 `tweet_url/` (`ic_link` hariç). Reddit ve Bluesky kısa linkleri `kisaltici.parquet` hedefiyle eşlenir (§10); TwiBot kısa linkleri açılmadı (%15) → o eşleşmeler kaçar, sayılar alt sınırdır.
 - ⛔ **Döngüsellik:** Reddit zayıf etiketinin zararlı-link sinyali (§7.8) de MetaMask'tan → Reddit'te `threat_score` modele özellik olarak verilmez (yalnız RAG / rapor). TwiBot-22'de döngüsellik yok ama sinyal de yok (aşağıda).
-- **Sayılar (2026-11-29, commit `86642e9`):** Reddit 35 link · 29 alan adı · 186 yazar (zayıf etiketle aynı) · Bluesky 54 · 15 · 15 · TwiBot-22 137 · 32 · 104.
-- ⚠️ **Yalnız Reddit'te anlamlı.** TwiBot-22'de sinyal yok (eşleşen yazarların bot oranı train %6,1 / taban %5,6; val %17,4 / %25,8) ve en sık eşleşmeler haber / spor siteleri (büyük olasılıkla sonradan el değiştirip listeye girmiş; listede ekleme tarihi yok → eski linkler için yanlış pozitif). Bluesky'de 54 linkin 32'si tek alan adı (`2.vu`), `crypto` bayrağıyla örtüşme 0. → TwiBot ve Bluesky'de `threat_score`'u modele özellik olarak verme; RAG / raporda "MetaMask eşleşmesi" olarak, bu sınırla göster.
-- Sabit commit'e bağlı; Aralık'ta (Bluesky son export + Kasım Reddit sonrası) commit yükseltilip yeniden üretilir. Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
+- **Sayılar (2026-12-03, commit `6284ea8`; Reddit Nisan–Kasım, Bluesky üç dosya):** Reddit 35 link · 29 alan adı · 180 yazar · Bluesky 302 · 38 · 67 · TwiBot-22 128 · 29 · 82. Önceki (2026-11-29, `86642e9`): Reddit 35 · 29 · 186, Bluesky 54 · 15 · 15 (yalnız pilot), TwiBot-22 137 · 32 · 104.
+- Liste sürümler arasında değişiyor (girdi silinebiliyor): `86642e9` → `6284ea8` arasında Reddit'te 3 alan adı listeden çıktı, 3 yeni eşleşti; TwiBot'ta 2 çıktı. Reddit eşleşmeleri Temmuz'da en yüksek (70 yazar), Kasım'da 4 yazar.
+- ⚠️ **Yalnız Reddit'te anlamlı.** TwiBot-22'de sinyal yok (eşleşen yazarların bot oranı train %8,2 / taban %5,6; val %19,0 / %25,8; test %33,3 / %24,7, 12 yazar) ve en sık eşleşmeler haber / spor siteleri (büyük olasılıkla sonradan el değiştirip listeye girmiş; listede ekleme tarihi yok → eski linkler için yanlış pozitif). Bluesky'de en sık `2.vu` (112 satır, kısaltıcı / barındırma alan adı bütünüyle listede); eşleşenlerin %3,4'ü `crypto` bayraklı (taban %0,7). → TwiBot ve Bluesky'de `threat_score`'u modele özellik olarak verme; RAG / raporda "MetaMask eşleşmesi" olarak, bu sınırla göster.
+- Sabit commit'e bağlı (`src/metamask.py`); aylık Reddit yenilemesinde commit yükseltilip yeniden üretilir. Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
 
 ## 12. Sürüm
 
@@ -780,7 +786,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Cresci EDA | `notebooks/08_cresci_eda.ipynb` | `90dee5f` |
 | Cresci dış test katmanı (`cresci17_temiz/`) | `src/cresci_clean.py`, `notebooks/10_cresci_temizlik.ipynb` | `aca6519` |
 | Reddit zayıf etiket skoru (`reddit_temiz/zayif_etiket.parquet`) | `src/reddit_weak_labels.py`, `notebooks/11_zayif_etiket.ipynb` | `97d218b` |
-| MetaMask tehdit (`tehdit/`) | `src/metamask_tehdit.py`, `src/metamask.py`, `notebooks/13_metamask_tehdit.ipynb` | bu sürüm |
+| MetaMask tehdit (`tehdit/`) | `src/metamask_tehdit.py`, `src/metamask.py`, `notebooks/13_metamask_tehdit.ipynb` | `943af49` (MetaMask `6284ea8`) |
 | Altın set (`altin_set/`) | `src/gold_set.py`, `notebooks/12_altin_set.ipynb` | bu sürüm |
 | Bluesky (`bluesky/`) | `src/bluesky_pilot.py export` (yalnız Faruk; kaynak yerel) | `f164240` |
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |

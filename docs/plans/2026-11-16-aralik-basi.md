@@ -92,4 +92,7 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
   - Sırada: push → Colab 06 + 09 (Faruk).
 - ✅ 2026-12-03 — Push edildi (`6148069`; Murat'ın `veritabani/` commit'lerinin üstüne rebase, çakışma yok).
 - ✅ 2026-12-03 — **C.10 Colab (Faruk):** 06 (0,6 dk) ve 09 (1,9 dk) çalıştı; kontrol çıktılarının hepsi yerel denemeyle bire bir aynı (128 dosya, manifest farkı 0, tekrar ID 0, takma kimlik çakışması 0, koordinasyon aralığı 448,6 sn, beş kenar tablosu). `reddit_bluesky` son hâlinde (ortak dönem 29 Eki–30 Kas). Drive `İŞLENMİŞ/reddit_temiz/` güncel.
+- ✅ 2026-12-03 — **C.11 Pilot raporu** son sürüm: Reddit tarafı 1–5 Kasım'la tam; yaygın dışı 24 saat eşleşmesi 65 → 118, Reddit dış linki 497 → 1.109. Bluesky pilot satırları 6,58 M → 6,08 M (sonradan kendini silen hesaplar).
+- ✅ 2026-12-03 — **C.12 Belgeler:** veri sözlüğü §7 (Kasım), §7.6 (kenarlar, `reddit_bluesky` son hâli), §7.7, §7.8 (Drive'da yok uyarısı), §9 (üç dosya), §10, §11, §12; `kararlar.md` madde 13 (gerekçe Faruk tamamlayacak).
+- ⚠️ 2026-12-03 — 06 `reddit_temiz/`'i baştan yazdığı için Drive'daki `zayif_etiket.parquet` silindi; 11 çalışana kadar yok.
 - 🔄 2026-12-03 — **13. MetaMask:** commit `6284ea8`'e yükseltildi, defter 13 yerelde denendi (sayılar [MetaMask planında](2026-11-29-metamask-tehdit.md)). Defter 11 hesap yaşı kuyruğu bitince çalışır (yoksa Kasım'ın yeni yazarlarında `s_genc_hizli` boş kalır).

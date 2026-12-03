@@ -41,3 +41,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 12. **Reddit veri setine r/ethereum ve r/defi eklendi** (mevcut 6 ile aynı dönem, Nisan 2026'dan itibaren; aylık yenileme 8 subreddit'le sürer).
     Gerekçe: `co_url` Reddit'te seyrek (yazarların %0,8'i). 7 günlük ölçümde 9 adaydan bu ikisi "1.000 yeni yazar başına eklenen kenar ≥ 3× taban" kuralını geçti (defi 6,9×; ethereum 6,0× `co_url`, 3,1× `reddit_bluesky`). Tam veride: yazar +%3,0 (205.114), `co_url` +%10,6 (3.911 çift). CryptoCurrencyTrading tek gözleme dayandığı, btc sınırda (2,0×) kaldığı için eklenmedi. Ayrıntı: `docs/plans/2026-11-10-subreddit-olcum.md`, `docs/plans/2026-11-15-ethereum-defi-ekleme.md`.
+
+## 2026-11-10 — Bluesky toplamasının bitişi (ekip kararı, Faruk aktardı)
+
+13. **Bluesky sürekli toplanmaz; toplama 2026-12-01 00:00 UTC'de biter.** Bluesky veri seti 2026-10-29 15:20 – 2026-12-01 00:00 UTC (üç dosya, `İŞLENMİŞ/bluesky/url_*.parquet`); `reddit_bluesky` kenarı bu dönemle son hâlini aldı (2026-12-03). `bluesky.sqlite` yalnız Faruk'un bilgisayarında saklanır (gerçek DID içerir, Parquet'in tek kaynağı).
+    Gerekçe: _(toplantıda kaydedilmedi; Faruk tamamlar)_. Uygulama (2026-12-02, Faruk): karar 8 gereği pilot dosyası bitişteki moderasyon / silme durumuyla yeniden üretildi (6.564.021 → 6.043.149 satır). Ayrıntı: `docs/plans/2026-11-16-aralik-basi.md`.
