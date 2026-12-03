@@ -3,8 +3,8 @@ import hashlib
 import json
 from pathlib import Path
 
-METAMASK_COMMIT = "86642e99513b04fca6df31c98e101eddbc64cd97"
-METAMASK_SHA256 = "4f2d632a260f18e87149fdc06ee4ff63c390f3964c8c9ca33d49c64fe1aa8dcc"
+METAMASK_COMMIT = "6284ea803e34b7f0b56aeac11fdf1d41a5165567"  # 2026-12-03; önceki 86642e9 (Aralık başı yenilemesi)
+METAMASK_SHA256 = "be6e6744363efaeccedcc84725e10f1a2442bb624a037ea6f1f40afcb1fd7caa"
 METAMASK_URL = f"https://raw.githubusercontent.com/MetaMask/eth-phishing-detect/{METAMASK_COMMIT}/src/config.json"
 
 

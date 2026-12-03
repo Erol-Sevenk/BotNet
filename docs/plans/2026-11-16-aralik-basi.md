@@ -90,3 +90,5 @@ Daha erken indirme **yapılmaz**: erken inen dosya eksik kalır, betik var olan 
 
   - Koordinasyon aralığı 442 → 449 sn. Bluesky dönemi 29 Eki 15:20 – 30 Kas 23:59 UTC (artık ~2,5 gün değil, tüm Kasım); Bluesky link satırı 28.779.761 (işaretli hesaplar hariç).
   - Sırada: push → Colab 06 + 09 (Faruk).
+- ✅ 2026-12-03 — Push edildi (`6148069`; Murat'ın `veritabani/` commit'lerinin üstüne rebase, çakışma yok).
+- 🔄 2026-12-03 — **13. MetaMask:** commit `6284ea8`'e yükseltildi, defter 13 yerelde denendi (sayılar [MetaMask planında](2026-11-29-metamask-tehdit.md)). Defter 11 hesap yaşı kuyruğu bitince çalışır (yoksa Kasım'ın yeni yazarlarında `s_genc_hizli` boş kalır).

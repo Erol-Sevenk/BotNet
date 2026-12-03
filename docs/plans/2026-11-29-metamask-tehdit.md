@@ -27,3 +27,15 @@ MetaMask `eth-phishing-detect` kara listesi yalnız Reddit zayıf etiketinde kul
   - Bluesky: 54 linkin 32'si `2.vu` (kısaltıcı / barındırma alan adı bütünüyle listede); gerçek oltalama görünümlüler az (coinbaseprolns.com, trastwallet.cam…). Eşleşenlerin hiçbiri `crypto` bayraklı değil.
   - Sonuç: `threat_score` anlamlı olarak yalnız Reddit'te. **Faruk kararı: üç platform da dosyada, sınır notuyla** (sözlük §11; TwiBot ve Bluesky'de modele özellik olarak verilmez).
 - ✅ 2026-11-29 Colab'da defter 13 (Faruk): `ozet.json` yerelle bire bir aynı; Drive `İŞLENMİŞ/tehdit/metamask_url.parquet` + `ozet.json` yazıldı. Sırada: Murat ve Erol'a mesaj (taslak hazır, Faruk gönderir).
+- ✅ 2026-12-03 **Aralık yenilemesi — yerel deneme:** `METAMASK_COMMIT` `86642e9` → `6284ea8` (2026-12-03; kara liste 120.753, beyaz 59). Girdiler: Kasım dahil Reddit (yerel 06 denemesi), Bluesky üç dosya (29 Eki–30 Kas, pilot yeniden export'lu), aynı TwiBot-22.
+
+  | Platform | Satır | Eşleşen link | Alan adı | Yazar | (11-29) |
+  |---|---:|---:|---:|---:|---|
+  | Reddit | 65.528 | 35 | 29 | 180 | 59.759 / 35 / 29 / 186 |
+  | Bluesky | 28.779.761 | 302 | 38 | 67 | 6.564.021 / 54 / 15 / 15 |
+  | TwiBot-22 | 19.089.100 | 128 | 29 | 82 | 19.089.100 / 137 / 32 / 104 |
+
+  - Liste değişti: Reddit'te `premu.xyz`, `flakeswap.finance`, `darknetbible.info` listeden çıktı; `clearchain.lol`, `urljetz.com`, `tronflare.net` yeni eşleşti. TwiBot'ta `eversol.one`, `raceequalitymatters.com` çıktı. → **Reddit zayıf etiketinin zararlı-link sinyali değişir** (186 → 180 yazar); altın set sonuçları (precision 0,906) eski sinyalle hesaplandı.
+  - TwiBot-22 hâlâ sinyalsiz: bot oranı train %8,2 (taban %5,6), val %19,0 (%25,8), test %33,3 (%24,7; 12 yazar).
+  - Bluesky: eşleşenlerde `crypto` oranı %3,4 (taban %0,7); en sık `2.vu` 112, `perpdexguide.com` 59, `urljetz.com` 41.
+  - Sırada: push → Colab 06 sonrası defter 13 (Drive'da eski `tehdit/` silinir). Defter 11 hesap yaşı kuyruğu bitince (Kasım'ın 24.508 yeni yazarı).
