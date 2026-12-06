@@ -88,5 +88,5 @@ def kisalt(metin, n: int = 160) -> str:
 
 def anlatim(metin: str) -> None:
     """Sayfanın başında açılır 'Bu sayfa ne gösteriyor?' kutusu (sunum / anlatım notu)."""
-    with st.expander(":material/info: Bu sayfa ne gösteriyor? (anlatım notu)"):
+    with st.expander(":material/info: Bu sayfa ne gösteriyor?"):
         st.markdown(metin)
