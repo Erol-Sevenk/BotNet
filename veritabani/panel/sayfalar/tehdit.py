@@ -1,9 +1,20 @@
 import plotly.express as px
 import streamlit as st
 
-from db import kaynak_filtresi, kaynak_kosulu, sorgu
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, sorgu
 
 st.title("Tehdit / kara liste")
+anlatim("""
+**Ne gösterir:** Paylaşılan linklerden **MetaMask'ın kripto dolandırıcılık kara listesinde** olanlar (Faruk'un tehdit skoru çalışması).
+
+- **Üst kartlar:** kara listedeki farklı alan adı, link ve bu linkleri paylaşan hesap sayısı.
+- **Alan adları:** en çok paylaşılan dolandırıcılık alan adları; renk koyulaştıkça daha çok hesap paylaşıyor.
+- **Kümeler:** kara liste linklerinin hangi kümelerde yoğunlaştığı.
+- **Zaman içinde:** günlere göre dağılım (kampanyanın ne zaman aktif olduğu).
+- **En çok yayan hesaplar:** en çok kara liste linki paylaşan hesaplar.
+
+**Anlatırken:** Kara liste linklerinin Erol'un kampanya kümelerinde yoğunlaşması, graf analizi ile tehdit verisinin aynı kampanyayı gösterdiğini doğruluyor. **Dikkat:** zayıf etiketin "zararlı link" sinyali de MetaMask'tan geldiği için bu örtüşme bağımsız kanıt sayılmaz (döngüsellik); bağımsız doğrulama *Altın set* sayfasında. TwiBot-22'de kara liste eşleşmesi yok.
+""")
 st.caption("Kaynak: MetaMask eth-phishing-detect (Faruk). threat_score yalnız raporlama içindir, "
            "modele özellik olarak verilmez (Reddit zayıf etiketiyle döngüsel).")
 kaynak = kaynak_filtresi()
