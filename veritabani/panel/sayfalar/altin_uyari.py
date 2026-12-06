@@ -1,9 +1,22 @@
 import plotly.express as px
 import streamlit as st
 
-from db import kaynak_filtresi, kaynak_kosulu, sorgu, tablo_var
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, sorgu, tablo_var
 
 st.title("Altın set ve erken uyarı")
+anlatim("""
+**Ne gösterir:** Kurallarımızın ne kadar isabetli olduğu (altın set) ve şüpheli kümeleri otomatik işaretleyen **erken uyarı** mekanizması.
+
+**Altın set (Faruk):** 293 hesap; üç LLM (Claude, Gemini, GLM) ayrı ayrı etiketledi, son etiket çoğunluk oyu; 30 kartı Faruk elle kontrol etti.
+
+- **Halka grafik:** etiket dağılımı (normal, koordineli, dolandırıcı, karar yok, otomatik ama zararsız).
+- **Zayıf etiket × altın set tablosu:** zayıf etiketin şüpheli dediği hesapların altın sette de şüpheli çıkıp çıkmadığı. **Ham isabet (precision)** = şüpheli dediklerimizin doğru çıkma oranı.
+- **Katman tablosu:** her örnekleme grubunda (Y = zayıf etiket şüpheli, S = tek sinyalli, R = rastgele) ağırlıklı şüpheli oranı. R katmanında şüpheli neredeyse hiç çıkmaması, kuralların rastgele hesapları yanlışlıkla işaretlemediğini gösterir.
+
+**Erken uyarı:** kümeler, seçilen eşikleri (şüpheli oranı, kara liste link sayısı, en az hesap) aşarsa listelenir. Eşikler ekranda değiştirilebilir; yeni veri geldiğinde yeni kampanyaları erkenden yakalamak için.
+
+**Anlatırken:** "Zayıf etiketimizin şüpheli dediği hesapların büyük çoğunluğu bağımsız altın sette de şüpheli çıktı; yani kurallarımız isabetli. Ama kaçırdığı şüpheliler de var (zayıf etiket boş, altın set şüpheli satırı); bu yüzden graf analizi ve erken uyarı ile tamamlıyoruz."
+""")
 kaynak = kaynak_filtresi()
 
 # ---------------- Altın set ----------------
