@@ -41,7 +41,8 @@ giris_kontrolu()
 
 sayfalar = st.navigation({
     "Özet": [
-        st.Page("sayfalar/genel_bakis.py", title="Genel bakış", icon=":material/dashboard:", default=True),
+        st.Page("sayfalar/rehber.py", title="Panel rehberi", icon=":material/menu_book:", default=True),
+        st.Page("sayfalar/genel_bakis.py", title="Genel bakış", icon=":material/dashboard:"),
     ],
     "İnceleme": [
         st.Page("sayfalar/kume_gezgini.py", title="Küme gezgini", icon=":material/bubble_chart:"),
