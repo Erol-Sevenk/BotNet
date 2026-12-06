@@ -1,9 +1,18 @@
 import plotly.express as px
 import streamlit as st
 
-from db import kaynak_filtresi, kaynak_kosulu, kisalt, sorgu, tablo_var
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, kisalt, sorgu, tablo_var
 
 st.title("Küme gezgini")
+anlatim("""
+**Ne gösterir:** Erol'un graf analiziyle bulduğu **hesap kümeleri** ve bunların ne kadar şüpheli olduğu.
+
+- **Tablo:** her küme için pilottaki hesap sayısı, şüpheli sayısı ve oranı, kara listedeki link sayısı, ortalama PageRank. Reddit kümelerinde ayrıca kümenin tamamındaki hesap sayısı, yoğunluk ve en çok paylaşılan alan adları.
+- **Sağdaki grafik:** her nokta bir küme. Yukarıdakiler daha şüpheli; büyük noktalar daha çok kara liste linki paylaşıyor.
+- **Küme detayı:** aşağıdan bir küme seçince hesapları, en çok paylaştıkları alan adları ve son içerikleri açılır.
+
+**Anlatırken:** `rd_k4_17`, `rd_k4_21`, `rd_k4_3`, `rd_k1_13` kampanya kümeleri. Seçince aynı şablon metinlerin ve aynı dolandırıcılık alan adlarının (switcher, flips, covert.exchange) farklı hesaplardan paylaşıldığı görülür; koordineli davranışın en somut kanıtı bu.
+""")
 st.caption("Kümeler Erol'un Leiden koşusundan gelir; kimlikler kalıcı değildir (graf yenilenirse değişir).")
 kaynak = kaynak_filtresi()
 k, p = kaynak_kosulu(kaynak, "a.dataset_source")

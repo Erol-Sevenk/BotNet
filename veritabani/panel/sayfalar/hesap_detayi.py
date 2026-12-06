@@ -1,8 +1,17 @@
 import streamlit as st
 
-from db import kaynak_filtresi, kaynak_kosulu, kisalt, sorgu, tablo_var
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, kisalt, sorgu, tablo_var
 
 st.title("Hesap detayı")
+anlatim("""
+**Ne gösterir:** Tek bir hesabın tüm bilgileri, somut örnek göstermek için.
+
+- **Üst kartlar:** platform, ait olduğu küme, PageRank (ağdaki önemi), betweenness (gruplar arası köprü olma), bot skoru (yalnız TwiBot-22, modelin 0–1 bot olasılığı).
+- **Mavi kutu:** hesap altın sette varsa LLM + insan konsensüs etiketi.
+- **Sekmeler:** hesabın içerikleri, paylaştığı linkler (kara listedekiler en üstte ve uyarıyla) ve diğer hesaplarla etkileşimleri.
+
+**Anlatırken:** Şüpheli bir hesap seçip *Linkler* sekmesinde kara listedeki alan adlarını, *İçerikler* sekmesinde tekrar eden şablon metni gösterin. "Yalnız şüpheli / bot hesaplar" anahtarını kapatınca tüm hesaplar listelenir.
+""")
 kaynak = kaynak_filtresi()
 k, p = kaynak_kosulu(kaynak)
 

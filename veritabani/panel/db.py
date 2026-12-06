@@ -84,3 +84,9 @@ def kisalt(metin, n: int = 160) -> str:
         return ""
     metin = " ".join(str(metin).split())
     return metin if len(metin) <= n else metin[: n - 1] + "…"
+
+
+def anlatim(metin: str) -> None:
+    """Sayfanın başında açılır 'Bu sayfa ne gösteriyor?' kutusu (sunum / anlatım notu)."""
+    with st.expander(":material/info: Bu sayfa ne gösteriyor? (anlatım notu)"):
+        st.markdown(metin)

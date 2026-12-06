@@ -1,9 +1,19 @@
 import plotly.express as px
 import streamlit as st
 
-from db import kaynak_filtresi, kaynak_kosulu, sorgu
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, sorgu
 
 st.title("Genel bakış")
+anlatim("""
+**Ne gösterir:** Veritabanındaki pilot verinin büyüklüğü ve hesapların etiket dağılımı.
+
+- **Üstteki kartlar:** hesap, şüpheli/bot, içerik, küme, link, kara listedeki link, bu linkleri paylaşan hesap ve hesaplar arası etkileşim sayısı.
+- **Tablolar, kaynağa göre:** her tablonun Reddit ve TwiBot-22'deki satır sayısı (dikey eksen logaritmik; farklı büyüklükler aynı grafikte görünsün diye).
+- **Hesap etiketleri:** Reddit'te kırmızı = zayıf etiketle şüpheli, gri = bilinmiyor. TwiBot-22'de kırmızı = bot, mavi = insan (gerçek etiket).
+- **Etkileşim tipleri:** hesaplar arası ilişki türleri (yanıt, mention, retweet, ortak link vb.).
+
+**Anlatırken:** "Üç kaynaktan gelen veriyi tek şemada birleştirdik; ekibin bütün çıktıları hesap bazında bu veritabanında. Sol menüdeki *Veri kaynağı* ile Reddit ve TwiBot-22'yi ayrı ayrı görebiliriz."
+""")
 kaynak = kaynak_filtresi()
 k, p = kaynak_kosulu(kaynak)
 

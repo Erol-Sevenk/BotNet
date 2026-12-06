@@ -3,9 +3,19 @@ import streamlit as st
 import streamlit.components.v1 as components
 from pyvis.network import Network
 
-from db import kaynak_filtresi, kaynak_kosulu, sorgu
+from db import anlatim, kaynak_filtresi, kaynak_kosulu, sorgu
 
 st.title("Ağ grafiği")
+anlatim("""
+**Ne gösterir:** Seçilen kümedeki hesapların **birbirleriyle nasıl bağlantılı** olduğu (interaktif; sürükleyip yakınlaştırabilirsiniz).
+
+- **Düğüm (nokta) = hesap.** Kırmızı = şüpheli/bot, mavi = insan (TwiBot-22), gri = bilinmiyor. Büyük düğüm = yüksek PageRank.
+- **Kenar (çizgi) = etkileşim** (yanıt, mention, retweet, ortak link). Üzerine gelince türü ve sayısı görünür.
+- **Üst sayılar:** düğüm ve kenar sayısı, yoğunluk (olası bağlantıların ne kadarının var olduğu), bileşen (birbirinden kopuk parça sayısı).
+- **"Küme dışı komşuları da göster":** kümenin dışarıdaki hesaplarla bağlantılarını da çizer (koyu gri küçük düğümler).
+
+**Anlatırken:** Kampanya kümelerinde birkaç merkez hesabın etrafında çok sayıda hesabın toplandığı **"merkez ve uydular" (hub-and-spoke)** yapısı görülür; Erol'un raporundaki ağ topolojisi bulgusu bu.
+""")
 st.caption("Kümedeki hesaplar arası etkileşimler (yanıt, mention, retweet, ortak link...). "
            "Kırmızı = şüpheli/bot, mavi = insan, gri = bilinmiyor; boyut = PageRank.")
 kaynak = kaynak_filtresi()
