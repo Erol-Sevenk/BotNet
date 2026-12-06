@@ -133,7 +133,8 @@ else:
     etk["durum"] = etk.is_bot.map({True: "şüpheli / bot", False: "insan"}).fillna("bilinmiyor / pilot dışı")
     fig = px.bar(etk, x="diger", y="etkilesim", color="durum",
                  color_discrete_map={"şüpheli / bot": KIRMIZI, "insan": MAVI, "bilinmiyor / pilot dışı": GRI},
-                 labels={"diger": "", "etkilesim": "etkileşim", "durum": ""})
+                 labels={"diger": "", "etkilesim": "etkileşim", "durum": ""},
+                 category_orders={"diger": etk.diger.tolist()})
     fig.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), legend=dict(orientation="h", y=1.12))
     st.plotly_chart(fig, use_container_width=True)
 
