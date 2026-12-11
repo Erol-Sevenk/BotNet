@@ -14,7 +14,7 @@ anlatim("""
 - **Üst sayılar:** düğüm ve kenar sayısı, yoğunluk (olası bağlantıların ne kadarının var olduğu), bileşen (birbirinden kopuk parça sayısı).
 - **"Küme dışı komşuları da göster":** kümenin dışarıdaki hesaplarla bağlantılarını da çizer (koyu gri küçük düğümler).
 
-**Anlatırken:** Kampanya kümelerinde birkaç merkez hesabın etrafında çok sayıda hesabın toplandığı **"merkez ve uydular" (hub-and-spoke)** yapısı görülür; Erol'un raporundaki ağ topolojisi bulgusu bu.
+**Anlatırken:** Bu grafik kümenin içindeki yanıtlaşmayı gösterir: şüpheli hesapların hangi tartışmalarda, kimlerle iç içe olduğu. **Dikkat:** yanıt grafında merkezde olmak (büyük düğüm, yüksek PageRank) şüpheli olmak demek değil; şüpheliler PageRank'te ortalamadan bile *daha az* merkezi. Koordinasyonun asıl izi ortak link ve eş zamanlı paylaşım kenarlarında, tespit için merkeziliğe değil onlara bakılır.
 """)
 st.caption("Kümedeki hesaplar arası etkileşimler (yanıt, mention, retweet, ortak link...). "
            "Kırmızı = şüpheli/bot, mavi = insan, gri = bilinmiyor; boyut = PageRank.")
