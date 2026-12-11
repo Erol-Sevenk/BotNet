@@ -11,7 +11,7 @@ anlatim("""
 - **Sağdaki grafik:** her nokta bir küme. Yukarıdakiler daha şüpheli; büyük noktalar daha çok kara liste linki paylaşıyor.
 - **Küme detayı:** aşağıdan bir küme seçince hesapları, en çok paylaştıkları alan adları ve son içerikleri açılır.
 
-**Anlatırken:** `rd_k4_17`, `rd_k4_21`, `rd_k4_3`, `rd_k1_13` kampanya kümeleri. Seçince aynı şablon metinlerin ve aynı dolandırıcılık alan adlarının (switcher, flips, covert.exchange) farklı hesaplardan paylaşıldığı görülür; koordineli davranışın en somut kanıtı bu.
+**Anlatırken:** Tabloda şüpheli oranı en yüksek kümeyi seçin. Aynı şablon metinlerin ve aynı dolandırıcılık alan adlarının (switcher, flips, covert.exchange) farklı hesaplardan paylaşıldığı görülür; koordineli davranışın en somut kanıtı bu. **Dikkat:** küme, kampanyanın yürüdüğü *mahalle* (aynı başlıklarda yazışan hesaplar); kümede olmak tek başına kampanyaya üye olmak demek değil. Küme numaraları her graf koşusunda değişir, ezberlemeyin.
 """)
 st.caption("Kümeler Erol'un Leiden koşusundan gelir; kimlikler kalıcı değildir (graf yenilenirse değişir).")
 kaynak = kaynak_filtresi()
