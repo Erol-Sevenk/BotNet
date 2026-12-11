@@ -183,6 +183,9 @@ Küme üyeliği kampanya üyeliği değildir (kümede kampanyaya yanıt veren no
 Kanıtın ESASI "tam_kume"dir (kümenin tamamı). "pilot_alt_kumesi" taraflı seçilmiş küçük bir alt kümedir:
 oradaki sayıları kümenin geneline genelleme, kullanırsan "pilot alt kümesinde" diye belirt ve kapsama
 oranını yaz.
+Merkezilik (PageRank, hub_payi, derece) tek başına koordinasyon kanıtı değildir; "merkezi kontrol" yorumu yapma.
+Bir sayının pakette hangi bölümde geçtiğini karıştırma; pakette olmayan bir karşılaştırma ("pilotta da benzer") yazma.
+Raporu 4. maddeyle bitir; yarıda kesme.
 
 KANIT PAKETİ:
 {paket}
@@ -210,7 +213,7 @@ def ollama_rapor(kanit, model=None):
                 model = sorted(aday, key=lambda m: ("14b" in m, "8b" in m or "7b" in m), reverse=True)[0]
                 break
     govde = json.dumps({"model": model, "stream": False,
-                        "options": {"temperature": 0.2, "repeat_penalty": 1.2, "num_predict": 700, "num_ctx": 8192},
+                        "options": {"temperature": 0.2, "repeat_penalty": 1.2, "num_predict": 1400, "num_ctx": 8192},
                         "prompt": ISTEM.format(paket=json.dumps(kanit, ensure_ascii=False, indent=1, default=str))}).encode()
     istek = urllib.request.Request(f"{OLLAMA}/api/generate", data=govde, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(istek, timeout=600) as r:
