@@ -66,11 +66,15 @@ esik_hesap = c[2].number_input("En az pilot hesap", 1, 1000, 3)
 kural = c[3].radio("Kural", ["iki koşul da", "herhangi biri"], horizontal=False)
 
 kk, kp = kaynak_kosulu(kaynak, "a.dataset_source")
+SECIM = bool(sorgu("""SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                                       WHERE table_name = 'actors' AND column_name = 'secim') AS v""").iloc[0, 0])
+RS = "a.secim = 'kume_rastgele'" if SECIM else "FALSE"   # Faruk'un rastgele küme örneklemi (taraflı değil)
 ku = sorgu(f"""
-    SELECT a.cluster_id AS kume, a.dataset_source AS kaynak, COUNT(*) AS hesap,
-           COUNT(*) FILTER (WHERE a.is_bot) AS supheli,
-           COALESCE(SUM(u.kara), 0) AS kara_link,
-           MAX(u.son_link) AS son_kara_link
+    SELECT a.cluster_id AS kume, a.dataset_source AS kaynak, COUNT(*) FILTER (WHERE NOT {RS}) AS hesap,
+           COUNT(*) FILTER (WHERE a.is_bot AND NOT {RS}) AS supheli,
+           COALESCE(SUM(u.kara) FILTER (WHERE NOT {RS}), 0) AS kara_link,
+           MAX(u.son_link) FILTER (WHERE NOT {RS}) AS son_kara_link,
+           COALESCE(SUM(u.kara) FILTER (WHERE {RS}), 0) AS rastgele_kara_link
     FROM actors a
     LEFT JOIN (SELECT actor_id, COUNT(*) FILTER (WHERE threat_score > 0) AS kara,
                       MAX(created_at) FILTER (WHERE threat_score > 0) AS son_link
