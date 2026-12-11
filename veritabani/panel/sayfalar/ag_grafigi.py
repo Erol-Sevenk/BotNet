@@ -32,7 +32,7 @@ liste = kumeler.cluster_id.tolist()
 onceki = st.session_state.get("secili_kume")
 sol, sag = st.columns([2, 1])
 kume = sol.selectbox("Küme", liste, index=liste.index(onceki) if onceki in liste else 0,
-                     format_func=lambda c: f"{c}  ({kumeler.set_index('cluster_id').loc[c, 'n']} hesap)")
+                     format_func=lambda c: f"{c}  ({kumeler.set_index('cluster_id').loc[c, 'n']} pilot hesap)")
 komsu = sag.toggle("Küme dışı komşuları da göster", value=False)
 
 hesaplar = sorgu("SELECT actor_id, is_bot, pagerank_score FROM actors WHERE cluster_id = %s", (kume,))
