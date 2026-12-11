@@ -58,10 +58,10 @@ st.markdown("""
 | **Zayıf etiket** | Reddit'te elle etiket olmadığı için kurallarla verilen etiket: kopya metin, zararlı link, koordinasyon, yeni ve hızlı hesap sinyallerinden **en az ikisi** varsa hesap *şüpheli* sayılır. |
 | **Şüpheli / bot** | Reddit'te zayıf etiketle şüpheli; TwiBot-22'de veri setinin gerçek *bot* etiketi. |
 | **Bilinmiyor** | Reddit'te zayıf etiketin şüpheli demediği hesaplar. **"İnsan" anlamına gelmez**, sadece etiket yok. |
-| **Küme** (`cluster_id`) | Erol'un Leiden algoritmasıyla bulduğu, birbiriyle yoğun etkileşen hesap grupları (ör. `rd_k4_17`). |
-| **PageRank** | Hesabın ağdaki önemi: önemli hesaplardan çok etkileşim alan hesap yüksek çıkar. |
+| **Küme** (`cluster_id`) | Erol'un Leiden algoritmasıyla bulduğu, birbiriyle yoğun etkileşen hesap grupları (ör. `rd_k5_1`). Küme kampanyanın *mahallesidir*; kümede olmak kampanyaya üyelik demek değil. |
+| **PageRank** | Hesabın yanıt ağındaki önemi: önemli hesaplardan çok yanıt alan hesap yüksek çıkar. Şüpheli tespiti için kullanılmaz. |
 | **Betweenness** | Hesabın farklı gruplar arasında ne kadar **köprü** olduğu. |
-| **Bot skoru** | Yalnız TwiBot-22: Erol'un modelinin verdiği 0–1 arası bot olasılığı. |
+| **Bot skoru** | Yalnız TwiBot-22: Erol'un modelinin verdiği 0–1 arası bot olasılığı (takip grafı özellikleri olmadan; performans iddiası değil). |
 | **Kara liste / tehdit skoru** | Paylaşılan link MetaMask'ın kripto dolandırıcılık listesindeyse 1. Yalnız raporlama için; modele girdi olarak verilmez. |
 | **Altın set** | 293 hesaplık doğrulama örneklemi; üç LLM'in (Claude, Gemini, GLM) çoğunluk oyu + 30 kartta Faruk'un elle kontrolü. "Kesin doğru" değil, **konsensüs** etiketi. |
 | **Katman (Y / S / R)** | Altın setin örnekleme grupları: Y = zayıf etiket şüpheli, S = tek sinyalli, R = rastgele. |
@@ -76,13 +76,14 @@ st.markdown("""
   şüpheli hesapların örtüşmesi tek başına bağımsız kanıt değil; bağımsız doğrulama **altın set** üzerinden yapılıyor.
 - **Tek kampanya:** Reddit'teki şüphelilerin çoğu aynı kripto dolandırıcılık kampanyasından (switcher, flips,
   covert.exchange alan adları). Sonuç "bu kampanyayı bulduk" diye okunmalı.
-- **Küme kimlikleri kalıcı değil:** Graf yeniden hesaplanırsa `rd_k4_17` gibi isimler değişebilir.
+- **Merkezilik tespit değil:** Yanıt grafında şüpheliler ortalamadan daha az merkezi; PageRank / betweenness hesabı tanıtmak için gösteriliyor, şüpheli bulmak için değil.
+- **Küme kimlikleri kalıcı değil:** Graf her yeniden hesaplandığında `rd_k5_1` gibi isimler değişir (Kasım koşusunda değişti).
 """)
 
 st.header("Sunum için önerilen sıra", divider=True)
 st.markdown("""
 1. **Genel bakış** — verinin büyüklüğü ve etiket dağılımı.
-2. **Küme gezgini** — en şüpheli kümeyi seçin (ör. `rd_k4_17`); hesapları, alan adlarını ve şablon metinleri gösterin.
+2. **Küme gezgini** — en şüpheli kümeyi seçin (tabloda en üstteki); hesapları, alan adlarını ve şablon metinleri gösterin.
 3. **Ağ grafiği** — aynı kümenin hesaplarının birbirine nasıl bağlandığını gösterin.
 4. **Tehdit / kara liste** — kampanyanın kullandığı dolandırıcılık alan adları ve yayan hesaplar.
 5. **Hesap detayı** — tek bir şüpheli hesabın içerikleri ve linkleri (somut örnek).
