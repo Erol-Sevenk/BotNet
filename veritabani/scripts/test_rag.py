@@ -109,3 +109,24 @@ def test_parquet_yok_not_duser(tmp_path):
     p = rag.paket(None, "t1", "t22", str(tmp_path))
     assert p["tam_kume"] == {} and p["kanit_pasajlari"] == [] and any("bulunamadı" in n for n in p["notlar"])
     assert rag.yasak_alan_kontrol(p) == []
+
+
+def test_kiyas_tanim_aciklama(tmp_path):
+    import pyarrow as pa, pyarrow.parquet as pq
+    rag._KIYAS.clear()
+    pq.write_table(pa.Table.from_pylist([
+        {"cluster_id": "t1", "n_hesap": 10, "yogunluk": 0.2, "ort_h00": 0.1, "kara_hesap": 1},
+        {"cluster_id": "t2", "n_hesap": 30, "yogunluk": 0.4, "ort_h00": 0.3, "kara_hesap": 0},
+        {"cluster_id": "t3", "n_hesap": 50, "yogunluk": None, "ort_h00": 0.5, "kara_hesap": 0}]),
+        tmp_path / "kume_karti_t22.parquet")
+    p = rag.paket(None, "t1", "t22", str(tmp_path))
+    assert "koordinasyon" in p["kume_tanimi"].lower()
+    assert p["kiyas_medyan"]["kart"] == {"n_hesap": 30.0, "yogunluk": 0.3, "kara_hesap": 0.0}   # saat ve id yok, None atlandı
+    assert set(p["alan_aciklamalari"]) == {"kara_hesap", "kara_listeli_alan_adina_link_paylasan_hesap_yuzde"}
+    assert p["hazir_oranlar"]["kara_listeli_alan_adina_link_paylasan_hesap_yuzde"] == 10.0
+    assert rag.yasak_alan_kontrol(p) == []
+    rag._KIYAS.clear()
+
+
+def test_yuvarla():
+    assert rag._yuvarla({"a": [0.7492542423547144, 724.8421], "b": 3, "c": "x"}) == {"a": [0.7493, 724.8], "b": 3, "c": "x"}

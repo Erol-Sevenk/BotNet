@@ -241,3 +241,4 @@ data/processed/*
 
 # Yerel araç ayarları
 .claude/settings.local.json
+*_GIZLI*

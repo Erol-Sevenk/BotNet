@@ -42,6 +42,17 @@ def _temiz(v):
     return v
 
 
+def _yuvarla(v):
+    """Ondalıkları 4 anlamlı basamağa indirir (0.7492542423547144 -> 0.7493): token ve rapor okunurluğu."""
+    if isinstance(v, float) and not math.isnan(v):
+        return float(f"{v:.4g}")
+    if isinstance(v, list):
+        return [_yuvarla(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _yuvarla(x) for k, x in v.items()}
+    return v
+
+
 def parquet_satir(dizin, dosya, kume_id):
     """(satir_dict | None, not | None). Dosya/okuyucu yoksa bölüm atlanır, not döner."""
     yol = os.path.join(dizin, dosya)
@@ -103,8 +114,8 @@ def _yuzde(a, b):
 def _oranlar(tam, kume, rastgele, pilot_n):
     kart, tehdit = tam.get("kart") or {}, tam.get("tehdit") or {}
     n = tam.get("hesap_sayisi") or kart.get("n_hesap") or tehdit.get("n_hesap")
-    o = {
-        "kara_hesap_orani_yuzde": _yuzde(tehdit.get("kara_hesap") if tehdit else kart.get("kara_hesap"), n),
+    o = {   # ad uzun ama açık: "kara_hesap_orani" modelce "hesap kara listede" diye okunuyordu (deneme 2026-12-11)
+        "kara_listeli_alan_adina_link_paylasan_hesap_yuzde": _yuzde(tehdit.get("kara_hesap") if tehdit else kart.get("kara_hesap"), n),
         "pilot_kapsama_yuzde": _yuzde(pilot_n, n),
     }
     if isinstance(kart.get("link_atan_hesap_orani"), (int, float)):
@@ -112,6 +123,73 @@ def _oranlar(tam, kume, rastgele, pilot_n):
     if rastgele:   # küçük (~10 hesap) ama taraflı olmayan örneklem
         o["rastgele_orneklem_link_atan_yuzde"] = _yuzde(rastgele.get("link", {}).get("link_atan_hesap"), rastgele.get("hesap"))
     return {k: v for k, v in o.items() if v is not None}
+
+
+KUME_TANIMI = {
+    "reddit": ("Küme, Reddit YANIT grafında (kim kime yanıt verdi) iki seviyeli Leiden ile bulundu. Küme = bir "
+               "konuşma mahallesi; üyelik kampanya üyeliği değildir (kampanyaya yanıt veren normal hesaplar da kümede olur). "
+               "Yanıt grafında merkezilik şüphe göstergesi değildir."),
+    "t22": ("Küme, TwiBot-22'nin KOORDİNASYON grafında bulundu: iki hesap arasında kenar = en az 2 ortak link "
+            "paylaşımı (co_url ağırlık >= 2; es_zamanli bunun alt kümesi, ilk paylaşımlar <= 776 sn arayla). Yani kümedeki "
+            "hesaplar zaten tekrarlı ortak link paylaşımıyla birbirine bağlı; es_zamanli_kenar = 0 koordinasyon yok demek değildir. "
+            "Kenar sayısı ic_kenar, yoğunluk = ic_kenar / olası çift sayısı."),
+}
+ALAN_ACIKLAMA = {
+    "kara_hesap": "MetaMask oltalama kara listesindeki bir alan adına en az bir link paylaşmış hesap sayısı (hesabın kendisi listede değildir).",
+    "kara_link": "Kümenin paylaştığı, MetaMask kara listesiyle eşleşen TEKİL link (URL) sayısı.",
+    "kara_hesap_orani": "kara_hesap / n_hesap (0-1).",
+    "kara_listeli_alan_adina_link_paylasan_hesap_yuzde": "kara_hesap / n_hesap, yüzde.",
+    "riskli_alan_adlari": "Kara listeli alan adları; hesap = o alan adına link paylaşan hesap sayısı.",
+    "tek_icerik_orani": "Veri döneminde yalnız 1 içeriği olan hesapların payı (Reddit'te olağan; kiyas_medyan ile karşılaştır).",
+    "baskin_subreddit_payi": "Kümenin içeriklerinin en çok geçtiği subreddit'teki payı (yüksek olması topluluk yapısıdır, şüphe değildir).",
+    "link_atan_hesap_orani": "Dış link paylaşmış hesapların payı.",
+    "ozgu_alan_adi_ilk5": "Bu kümeye özgü (en çok 3 kümede görülen) alan adları; parantezde paylaşan hesap sayısı.",
+    "cekirdek_orani": "Kümeye özgü alan adı paylaşan hesapların payı.",
+    "rastgele_orneklem_link_atan_yuzde": "Kümeden rastgele seçilen ~10 hesapta link atanların yüzdesi (küçük örneklem).",
+    "pilot_kapsama_yuzde": "Panel pilotunun bu kümeden kapsadığı hesap yüzdesi (pilot taraflı seçildi; yalnız kapsam bilgisi).",
+}
+_KIYAS = {}
+
+
+def _pakette_anahtar(d, ad):
+    if isinstance(d, dict):
+        return ad in d or any(_pakette_anahtar(v, ad) for v in d.values())
+    if isinstance(d, list):
+        return any(_pakette_anahtar(v, ad) for v in d)
+    return False
+
+
+def _medyanlar(satirlar, atla=()):
+    import statistics
+    out = {}
+    for k in (satirlar[0] if satirlar else {}):
+        if k in atla or re.fullmatch(r"(ort|med)_h\d\d", k):
+            continue
+        v = [x for x in (s.get(k) for s in satirlar) if isinstance(x, (int, float)) and not isinstance(x, bool)
+             and not (isinstance(x, float) and math.isnan(x))]
+        if v:
+            out[k] = round(float(statistics.median(v)), 4)
+    return out
+
+
+def _kiyas_medyan(cur, kaynak, rag_dizin, tam):
+    """Tüm kartlı kümelerin medyanı (Reddit 178, TwiBot 759): modelin 'bu oran yüksek mi' diyebilmesi için.
+    Yalnız bu paketin kartında/tehdidinde bulunan sayısal alanlar döner."""
+    if kaynak not in _KIYAS:
+        import pyarrow.parquet as pq
+        atla = ("cluster_id", "dataset_source")
+        if kaynak == "t22":
+            kart = pq.read_table(os.path.join(rag_dizin, "kume_karti_t22.parquet")).to_pylist()
+            _KIYAS[kaynak] = {"kart": _medyanlar(kart, atla)}
+        else:
+            cur.execute("SELECT * FROM cluster_cards_reddit")
+            ad = [d.name for d in cur.description]
+            kart = [{a: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
+                     for a, v in zip(ad, r)} for r in cur.fetchall()]
+            tehdit = pq.read_table(os.path.join(rag_dizin, "kume_tehdit_reddit.parquet")).to_pylist()
+            _KIYAS[kaynak] = {"kart": _medyanlar(kart, atla), "tehdit": _medyanlar(tehdit, atla)}
+    tum = _KIYAS[kaynak]
+    return {b: {k: v for k, v in tum.get(b, {}).items() if k in (tam.get(b) or {})} for b in ("kart", "tehdit") if b in tum}
 
 
 def paket(cur, kume_id, kaynak="reddit", rag_dizin=None, pasaj_sayisi=PASAJ_MAX):
@@ -151,7 +229,14 @@ def paket(cur, kume_id, kaynak="reddit", rag_dizin=None, pasaj_sayisi=PASAJ_MAX)
                 del d[k]
             if at:
                 notlar.append(f"{bolum}: yasak sütunlar paketten çıkarıldı: {', '.join(at)}")
+    p["tam_kume"] = _yuvarla(p["tam_kume"])
     p["hazir_oranlar"] = _oranlar(p["tam_kume"], kume_id, rastgele, pilot_n)
+    p["kume_tanimi"] = KUME_TANIMI[kaynak]
+    p["alan_aciklamalari"] = {k: v for k, v in ALAN_ACIKLAMA.items() if _pakette_anahtar(p, k)}
+    try:
+        p["kiyas_medyan"] = _kiyas_medyan(cur, kaynak, rag_dizin, p["tam_kume"])
+    except Exception as e:   # kıyas yoksa paket yine kullanılabilir; not düş
+        notlar.append(f"Kıyas medyanı hesaplanamadı: {e}")
     kalan = yasak_alan_kontrol(p)
     if kalan:
         raise ValueError(f"Pakette yasak alan: {kalan}")
@@ -181,8 +266,12 @@ def _pasajlar(cur, kume_id, tam, k, notlar):
 # ---------------------------------------------------------------- istem
 
 TALIMAT = """Sen bir sosyal ağ analistisin. Aşağıda bir hesap kümesinin ETİKETSİZ kanıt paketi (JSON) var.
-Bölümler: tam_kume (kümenin TAMAMI; esas kanıt), hazir_oranlar (kodla hesaplanmış oranlar), kanit_pasajlari
-(kümenin rastgele seçilmiş hesaplarından içerik örnekleri; TwiBot'ta yok), notlar.
+Bölümler: kume_tanimi (kümenin hangi grafta, neye göre kurulduğu — önce bunu oku), tam_kume (kümenin TAMAMI;
+esas kanıt), hazir_oranlar (kodla hesaplanmış oranlar), kiyas_medyan (aynı alanların TÜM kümelerdeki medyanı),
+alan_aciklamalari (alanların anlamı), kanit_pasajlari (kümenin rastgele seçilmiş hesaplarından içerik örnekleri;
+TwiBot'ta yok), notlar.
+Bir oranı şüphe kanıtı saymadan önce kiyas_medyan ile karşılaştır: medyana yakın değer olağandır, lehine kanıt değildir.
+Alanları alan_aciklamalari'ndaki anlamıyla kullan.
 Görev: Türkçe, kısa bir analist değerlendirmesi üret. ÇIKTI YALNIZ şu JSON olsun (başka metin, markdown yok):
 {"topluluk": "kümenin ne tür bir topluluk gibi göründüğü, 2-3 cümle",
  "lehine": [{"iddia": "koordineli/şüpheli davranış lehine kanıt", "kaynak": "..."}],
