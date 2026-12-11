@@ -20,7 +20,8 @@ CREATE TABLE actors (
     pagerank_score    DOUBLE PRECISION,  -- graf ekibi; boş = grafta yok (NULL, NaN değil)
     betweenness_score DOUBLE PRECISION,
     cluster_id        VARCHAR(50),       -- tek Leiden koşusuna ait, kalıcı kimlik değil
-    bot_score         DOUBLE PRECISION   -- TwiBot-22 model bot olasılığı (OOF; performans iddiası değil)
+    bot_score         DOUBLE PRECISION,  -- TwiBot-22 model bot olasılığı (OOF; performans iddiası değil)
+    secim             VARCHAR(20) DEFAULT 'pilot'  -- pilot (şüpheli/altın set ağırlıklı, taraflı) | kume_rastgele (scripts/rastgele_yukle.py)
 );
 
 -- İçerikler + vektör + tam metin arama
