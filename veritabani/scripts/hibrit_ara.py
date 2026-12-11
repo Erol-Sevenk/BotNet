@@ -6,16 +6,23 @@ kuralı); harici API'ye (Gemini vb.) metin gönderilmez. Ollama bilgisayarda ça
 Kullanım:
   py hibrit_ara.py ara "free airdrop claim wallet"            # hibrit arama, tüm kaynaklar
   py hibrit_ara.py ara "airdrop" --kaynak reddit_live --k 10
-  py hibrit_ara.py kume rd_k4_17                               # küme kanıt paketi (LLM'siz)
-  py hibrit_ara.py kume rd_k4_17 --llm                         # + Ollama ile Türkçe rapor
-  py hibrit_ara.py kume rd_k4_17 --llm --model qwen2.5:7b
-  py hibrit_ara.py kumeler                                     # kartı olan kümeleri listele
+  py hibrit_ara.py kumeler                                     # kümeleri listele (tam boyut + pilot)
+  py hibrit_ara.py kume rd_k5_1                                # küme kanıt paketi (LLM'siz)
+  py hibrit_ara.py kume rd_k5_1 --llm                          # + Ollama ile Türkçe rapor
+  py hibrit_ara.py kume rd_k5_1 --llm --model qwen2.5:7b
+  (Küme kimlikleri her graf koşusunda değişir; güncel kimlikleri "kumeler" ile alın.)
 
 Hibrit arama: anahtar kelime (tsvector/GIN) + anlam (pgvector/HNSW, all-MiniLM-L6-v2)
 sonuç listeleri Reciprocal Rank Fusion (RRF, k=60) ile birleştirilir.
 
 Döngüsellik kuralı (Erol, Adım 14): zayıf etiket (is_bot, Reddit) ve etiketler
 LLM'e VERİLMEZ; rapor yalnız yapısal metrikler, alan adları ve içerik örneklerinden üretilir.
+
+Taraflılık kuralı (Faruk, 11 Aralık): veritabanında yalnız pilot hesaplar var ve pilot şüpheli /
+altın set ağırlıklı seçildi (90 şüphelinin hepsi pilotta). Bu yüzden kanıt paketinde ESAS olan
+kümenin tamamıdır (Erol'un küme kartı + küme özeti: "tam_kume"). Veritabanından hesaplanan her
+sayı (PageRank, kara liste, alan adları, içerik örnekleri) ayrı bir "pilot_alt_kumesi" bölümünde,
+kapsama oranıyla ve "kümeyi temsil etmez" notuyla verilir.
 """
 import argparse
 import json
@@ -95,41 +102,72 @@ def tablo_var(cur, ad):
 
 
 def kume_kaniti(cur, kume, ornek=8):
-    """Bir küme için LLM'e verilecek etiketsiz kanıt paketi."""
+    """Bir küme için LLM'e verilecek etiketsiz kanıt paketi.
+
+    tam_kume        : Erol'un graf çıktısı, kümenin TAMAMI (esas alınacak kanıt).
+    pilot_alt_kumesi: veritabanındaki pilot hesaplardan hesaplananlar (taraflı alt küme).
+    """
     kanit = {"kume": kume}
+    tam = {}
+    if tablo_var(cur, "cluster_summaries_reddit"):
+        cur.execute("SELECT boyut FROM cluster_summaries_reddit WHERE cluster_id = %s", (kume,))
+        r = cur.fetchone()
+        if r:
+            tam["hesap_sayisi"] = r[0]
+    if tablo_var(cur, "cluster_summaries_t22"):   # yalnız boyut; bot etiketleri LLM'e verilmez
+        cur.execute("SELECT boyut FROM cluster_summaries_t22 WHERE kume = %s", (kume,))
+        r = cur.fetchone()
+        if r:
+            tam["hesap_sayisi"] = r[0]
     if tablo_var(cur, "cluster_cards_reddit"):
         cur.execute("SELECT * FROM cluster_cards_reddit WHERE cluster_id = %s", (kume,))
         r = cur.fetchone()
         if r:
-            kanit["kart"] = {d.name: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
-                             for d, v in zip(cur.description, r)}
-    cur.execute("""SELECT COUNT(*), AVG(pagerank_score), MAX(pagerank_score), COUNT(betweenness_score)
+            tam["kart"] = {d.name: (float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
+                           for d, v in zip(cur.description, r)}
+            tam.setdefault("hesap_sayisi", tam["kart"].get("n_hesap"))
+    if not tam:
+        tam["not"] = "Bu küme için tam küme özeti yok; kümenin gerçek boyutu bilinmiyor."
+    kanit["tam_kume"] = tam
+
+    cur.execute("""SELECT COUNT(*), AVG(pagerank_score), MAX(pagerank_score)
                    FROM actors WHERE cluster_id = %s""", (kume,))
-    n, pr_ort, pr_max, bt = cur.fetchone()
-    kanit["veritabanindaki_hesap"] = n
-    kanit["pagerank_ort"] = pr_ort
-    kanit["pagerank_max"] = pr_max
+    n, pr_ort, pr_max = cur.fetchone()
+    tam_n = tam.get("hesap_sayisi")
+    pilot = {
+        "UYARI": ("Bu bölüm kümenin tamamından değil, veritabanındaki pilot hesaplardan hesaplandı. Pilot, "
+                  "şüpheli ve altın set hesapları ağırlıklı seçildiği için TARAFLIDIR; buradaki sayıları ve "
+                  "oranları kümenin geneline genelleme. Küme hakkındaki hüküm tam_kume'ye dayanmalı."),
+        "pilot_hesap": n,
+        "tam_kume_hesap": tam_n,
+        "kapsama_orani": round(n / tam_n, 3) if tam_n else None,
+        "pagerank_ort": pr_ort,
+        "pagerank_max": pr_max,
+    }
     cur.execute("""SELECT COUNT(*) FILTER (WHERE u.threat_score > 0), COUNT(DISTINCT u.actor_id) FILTER (WHERE u.threat_score > 0)
                    FROM urls u JOIN actors a USING (actor_id) WHERE a.cluster_id = %s""", (kume,))
     kl, ky = cur.fetchone()
-    kanit["metamask_kara_liste"] = {"link": kl, "hesap": ky, "not": "MetaMask eth-phishing-detect; yalnız rapor için"}
+    pilot["metamask_kara_liste"] = {"link": kl, "hesap": ky, "not": "MetaMask eth-phishing-detect; yalnız rapor için"}
     cur.execute("""SELECT u.domain, COUNT(*) AS link, COUNT(DISTINCT u.actor_id) AS hesap,
                           COUNT(*) FILTER (WHERE u.threat_score > 0) AS tehdit
                    FROM urls u JOIN actors a USING (actor_id)
                    WHERE a.cluster_id = %s AND u.domain IS NOT NULL AND u.domain <> ''
                      AND u.domain NOT IN ('reddit.com', 'redd.it', 'i.redd.it', 'v.redd.it', 'twitter.com', 't.co', 'x.com')
                    GROUP BY 1 ORDER BY 3 DESC, 2 DESC LIMIT 10""", (kume,))
-    kanit["alan_adlari"] = [dict(alan_adi=d, link=l, hesap=h, kara_listede_link=t) for d, l, h, t in cur.fetchall()]
+    pilot["alan_adlari"] = [dict(alan_adi=d, link=l, hesap=h, kara_listede_link=t) for d, l, h, t in cur.fetchall()]
     if tablo_var(cur, "domain_components_reddit"):
         cur.execute("""SELECT d.bilesen_id, d.bilesen_boyut, COUNT(*) FROM domain_components_reddit d
                        JOIN actors a USING (actor_id) WHERE a.cluster_id = %s
                        GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 5""", (kume,))
-        kanit["alan_adi_paylasim_bilesenleri"] = [dict(bilesen=b, boyut=s, kumedeki_hesap=c)
+        pilot["alan_adi_paylasim_bilesenleri"] = [dict(bilesen=b, boyut=s, kumedeki_pilot_hesap=c)
                                                   for b, s, c in cur.fetchall()]
     cur.execute("""SELECT LEFT(c.text_content, 280) FROM contents c JOIN actors a USING (actor_id)
                    WHERE a.cluster_id = %s ORDER BY a.pagerank_score DESC NULLS LAST, c.created_at DESC
                    LIMIT %s""", (kume, ornek))
-    kanit["icerik_ornekleri"] = [r[0] for r in cur.fetchall()]
+    pilot["icerik_ornekleri"] = [r[0] for r in cur.fetchall()]
+    if tam_n and n >= tam_n:
+        pilot["UYARI"] = "Pilot bu kümenin tamamını kapsıyor; buradaki sayılar kümenin geneli için geçerli."
+    kanit["pilot_alt_kumesi"] = pilot
     return kanit
 
 
@@ -142,6 +180,9 @@ raporu yaz:
 4) Sonuç: düşük / orta / yüksek şüphe ve tek cümle gerekçe.
 Kurallar: Pakette olmayan bilgi uydurma. Kesin "bot" hükmü verme; bu bir ön değerlendirme.
 Küme üyeliği kampanya üyeliği değildir (kümede kampanyaya yanıt veren normal hesaplar da olabilir).
+Kanıtın ESASI "tam_kume"dir (kümenin tamamı). "pilot_alt_kumesi" taraflı seçilmiş küçük bir alt kümedir:
+oradaki sayıları kümenin geneline genelleme, kullanırsan "pilot alt kümesinde" diye belirt ve kapsama
+oranını yaz.
 
 KANIT PAKETİ:
 {paket}
@@ -192,10 +233,18 @@ def main():
             print(f"{i:2}. [{s['kaynak']}] rrf={s['rrf']} kelime#{s['kelime_sirasi']} anlam#{s['anlam_sirasi']} "
                   f"küme={s['kume']} | {s['metin'][:160].replace(chr(10), ' ')}")
     elif arg.komut == "kumeler":
-        cur.execute("""SELECT a.cluster_id, a.dataset_source, COUNT(DISTINCT a.actor_id), COUNT(c.content_id)
-                       FROM actors a LEFT JOIN contents c USING (actor_id)
-                       WHERE a.cluster_id IS NOT NULL GROUP BY 1, 2 ORDER BY 3 DESC, 4 DESC LIMIT 40""")
-        print("küme | kaynak | DB'deki hesap | içerik")
+        tam = ("LEFT JOIN cluster_summaries_reddit s ON s.cluster_id = p.kume"
+               if tablo_var(cur, "cluster_summaries_reddit") else "LEFT JOIN (SELECT NULL::text AS cluster_id, NULL::int AS boyut) s ON FALSE")
+        kart = ("LEFT JOIN cluster_cards_reddit k ON k.cluster_id = p.kume"
+                if tablo_var(cur, "cluster_cards_reddit") else "LEFT JOIN (SELECT NULL::text AS cluster_id) k ON FALSE")
+        cur.execute(f"""WITH p AS (SELECT a.cluster_id AS kume, a.dataset_source AS kaynak,
+                                          COUNT(DISTINCT a.actor_id) AS pilot, COUNT(c.content_id) AS icerik
+                                   FROM actors a LEFT JOIN contents c USING (actor_id)
+                                   WHERE a.cluster_id IS NOT NULL GROUP BY 1, 2)
+                       SELECT p.kume, p.kaynak, s.boyut, p.pilot, p.icerik, (k.cluster_id IS NOT NULL)
+                       FROM p {tam} {kart}
+                       ORDER BY s.boyut DESC NULLS LAST, p.pilot DESC LIMIT 40""")
+        print("küme | kaynak | tam küme hesap | pilot hesap | pilot içerik | kart var")
         for r in cur.fetchall():
             print(" | ".join(map(str, r)))
     else:
