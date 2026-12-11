@@ -11,7 +11,7 @@ anlatim("""
 **Ne gösterir:** Tek bir hesabın özeti, somut örnek göstermek için.
 
 - **Üstteki kart:** hesabın durumu (kırmızı = şüpheli/bot, mavi = insan, gri = bilinmiyor), platformu, kümesi ve altın sette varsa LLM + insan konsensüs etiketi.
-- **Sayı kutuları:** içerik ve link sayısı, kara listedeki link sayısı (varsa kırmızı uyarı), PageRank (ağdaki önemi; platformdaki sırası), betweenness (gruplar arası köprü olma), bot skoru (yalnız TwiBot-22, modelin 0–1 bot olasılığı), takipçi ve hesap açılış tarihi.
+- **Sayı kutuları:** içerik ve link sayısı, kara listedeki link sayısı (varsa kırmızı uyarı), PageRank (yanıt ağındaki önemi; tespit göstergesi değil), betweenness (gruplar arası köprü olma), bot skoru (yalnız TwiBot-22, modelin 0–1 bot olasılığı), takipçi ve hesap yaşı (Reddit'te ilk görülen etkinlik tarihi).
 - **Grafikler:** en çok paylaştığı alan adları (kırmızı = kara listede), zamana göre içerik sayısı ve en çok etkileştiği hesaplar.
 - **Sekmeler:** içeriklerin ve linklerin ayrıntılı listesi.
 
@@ -81,14 +81,18 @@ c[2].metric("Kara listede link", int(say.kara), border=True,
 yuzde = a.get("pr_yuzdelik")
 c[3].metric("PageRank", "—" if pd.isna(a.pagerank_score) else f"{a.pagerank_score:.2e}", border=True,
             delta=None if pd.isna(yuzde) else f"platformda üst %{max(1, round((1 - yuzde) * 100))}",
-            delta_color="off", help="Ağdaki önemi: önemli hesaplardan çok etkileşim alan hesap yüksek çıkar.")
+            delta_color="off", help="Yanıt ağındaki önemi. Şüpheli tespiti için kullanılmaz: şüpheliler ortalamadan daha az merkezi.")
 c = st.columns(4)
 c[0].metric("Betweenness", "—" if pd.isna(a.betweenness_score) else f"{a.betweenness_score:.2e}", border=True,
             help="Farklı gruplar arasında ne kadar köprü olduğu.")
 c[1].metric("Bot skoru (model)", "—" if pd.isna(a.get("bot_score")) else f"{a.bot_score:.2f}", border=True,
             help="Yalnız TwiBot-22: modelin 0–1 bot olasılığı; performans iddiası değil.")
 c[2].metric("Takipçi", "—" if pd.isna(a.followers_count) else f"{int(a.followers_count):,}".replace(",", "."), border=True)
-c[3].metric("Hesap açılışı", "—" if pd.isna(a.created_at) else a.created_at.strftime("%d.%m.%Y"), border=True)
+reddit = str(a.get("platform", "")).lower() == "reddit"
+c[3].metric("İlk görülme" if reddit else "Hesap açılışı",
+            "—" if pd.isna(a.created_at) else a.created_at.strftime("%d.%m.%Y"), border=True,
+            help="Reddit: hesabın bulunabilen ilk yorum/gönderi tarihi (Faruk'un hesap yaşı sorgusu)." if reddit
+            else "TwiBot-22: hesabın açılış tarihi.")
 
 # ---------------- Grafikler ----------------
 sol, sag = st.columns(2)
