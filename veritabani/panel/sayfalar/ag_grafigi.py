@@ -20,8 +20,12 @@ st.caption("Kümedeki hesaplar arası etkileşimler (yanıt, mention, retweet, o
            "Kırmızı = şüpheli/bot, mavi = insan, gri = bilinmiyor; boyut = PageRank.")
 kaynak = kaynak_filtresi()
 k, p = kaynak_kosulu(kaynak)
+SECIM = bool(sorgu("""SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                                       WHERE table_name = 'actors' AND column_name = 'secim') AS v""").iloc[0, 0])
+RS = "secim = 'kume_rastgele'" if SECIM else "FALSE"   # Faruk'un rastgele küme örneklemi (taraflı değil)
 
-kumeler = sorgu(f"""SELECT cluster_id, COUNT(*) AS n, COUNT(*) FILTER (WHERE is_bot) AS s FROM actors
+kumeler = sorgu(f"""SELECT cluster_id, COUNT(*) AS n, COUNT(*) FILTER (WHERE {RS}) AS r,
+                           COUNT(*) FILTER (WHERE is_bot) AS s FROM actors
                     WHERE {k} AND cluster_id IS NOT NULL GROUP BY 1 HAVING COUNT(*) >= 2
                     ORDER BY s DESC, n DESC""", p)
 if kumeler.empty:
@@ -32,7 +36,7 @@ liste = kumeler.cluster_id.tolist()
 onceki = st.session_state.get("secili_kume")
 sol, sag = st.columns([2, 1])
 kume = sol.selectbox("Küme", liste, index=liste.index(onceki) if onceki in liste else 0,
-                     format_func=lambda c: f"{c}  ({kumeler.set_index('cluster_id').loc[c, 'n']} pilot hesap)")
+                     format_func=lambda c: (lambda r: f"{c}  ({r.n - r.r} pilot + {r.r} rastgele hesap)")(kumeler.set_index('cluster_id').loc[c]))
 komsu = sag.toggle("Küme dışı komşuları da göster", value=False)
 
 hesaplar = sorgu("SELECT actor_id, is_bot, pagerank_score FROM actors WHERE cluster_id = %s", (kume,))
