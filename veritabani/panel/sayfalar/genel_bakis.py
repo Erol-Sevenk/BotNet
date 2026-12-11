@@ -5,7 +5,7 @@ from db import anlatim, kaynak_filtresi, kaynak_kosulu, sorgu
 
 st.title("Genel bakış")
 anlatim("""
-**Ne gösterir:** Veritabanındaki pilot verinin büyüklüğü ve hesapların etiket dağılımı.
+**Ne gösterir:** Veritabanındaki verinin (pilot + kümelerden rastgele örneklem) büyüklüğü ve hesapların etiket dağılımı.
 
 - **Üstteki kartlar:** hesap, şüpheli/bot, içerik, küme, link, kara listedeki link, bu linkleri paylaşan hesap ve hesaplar arası etkileşim sayısı.
 - **Tablolar, kaynağa göre:** her tablonun Reddit ve TwiBot-22'deki satır sayısı (dikey eksen logaritmik; farklı büyüklükler aynı grafikte görünsün diye).
