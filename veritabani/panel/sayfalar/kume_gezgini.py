@@ -8,9 +8,9 @@ st.title("Küme gezgini")
 anlatim("""
 **Ne gösterir:** Erol'un graf analiziyle bulduğu **hesap kümeleri** ve bunların ne kadar şüpheli olduğu.
 
-- **Tablo:** önce **kümenin tamamı** (Erol'un grafındaki hesap sayısı, şüpheli sayısı ve oranı), sonra **pilot alt kümesi** (veritabanındaki hesaplar: sayı, şüpheli, kara listedeki link, ortalama PageRank). Reddit kümelerinde ayrıca yoğunluk ve en çok paylaşılan alan adları.
+- **Tablo:** önce **kümenin tamamı** (Erol'un grafındaki hesap sayısı, şüpheli sayısı ve oranı), sonra **pilot** (şüpheli ağırlıklı hesaplar: sayı, şüpheli, kara listedeki link, ortalama PageRank) ve **rastgele örneklem** (her kümeden 10 rastgele hesap: sayı, link, kara listedeki link). Reddit kümelerinde ayrıca yoğunluk ve en çok paylaşılan alan adları.
 - **Sağdaki grafik:** her nokta bir küme; şüpheli oranı kümenin **tamamına** göre. Büyük noktalar pilotta daha çok kara liste linki paylaşıyor.
-- **Pilot alt kümesi taraflıdır:** pilot, şüpheli ve altın set hesaplarından seçildi (90 şüphelinin hepsi pilotta). Pilot sayıları kümeyi temsil etmez; oran için hep tam küme sütunlarına bakın. TwiBot-22'de tam oran, kümenin eğitim etiketli hesaplarındaki bot oranıdır.
+- **Pilot taraflıdır:** pilot, şüpheli ve altın set hesaplarından seçildi (90 şüphelinin hepsi pilotta). Pilot sayıları kümeyi temsil etmez; oran için hep tam küme sütunlarına bakın. **Rastgele örneklem** taraflı değildir ama küçüktür (küme başına 10 hesap). TwiBot-22'de tam oran, kümenin eğitim etiketli hesaplarındaki bot oranıdır.
 - **Küme detayı:** aşağıdan bir küme seçince hesapları, en çok paylaştıkları alan adları ve son içerikleri açılır.
 
 **Anlatırken:** Tabloda en çok şüpheli içeren kümeyi seçin. Aynı şablon metinlerin ve aynı dolandırıcılık alan adlarının (switcher, flips, covert.exchange) farklı hesaplardan paylaşıldığı görülür; koordineli davranışın en somut kanıtı bu. **Dikkat:** küme, kampanyanın yürüdüğü *mahalle* (aynı başlıklarda yazışan hesaplar); kümede olmak tek başına kampanyaya üye olmak demek değil. Küme numaraları her graf koşusunda değişir, ezberlemeyin.
@@ -18,14 +18,20 @@ anlatim("""
 st.caption("Kümeler Erol'un Leiden koşusundan gelir; kimlikler kalıcı değildir (graf yenilenirse değişir).")
 kaynak = kaynak_filtresi()
 k, p = kaynak_kosulu(kaynak, "a.dataset_source")
+SECIM = bool(sorgu("""SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                                       WHERE table_name = 'actors' AND column_name = 'secim') AS v""").iloc[0, 0])
+RS = "a.secim = 'kume_rastgele'" if SECIM else "FALSE"   # Faruk'un rastgele küme örneklemi (taraflı değil)
 
 kumeler = sorgu(f"""
     SELECT a.cluster_id AS kume, a.dataset_source AS kaynak,
-           COUNT(*)                                    AS pilot_hesap,
-           COUNT(*) FILTER (WHERE a.is_bot)            AS supheli,
-           ROUND(AVG(a.pagerank_score)::numeric, 6)    AS ort_pagerank,
-           COALESCE(SUM(u.kara), 0)                    AS kara_link,
-           COALESCE(SUM(u.link), 0)                    AS link
+           COUNT(*) FILTER (WHERE NOT {RS})                               AS pilot_hesap,
+           COUNT(*) FILTER (WHERE a.is_bot AND NOT {RS})                  AS supheli,
+           ROUND((AVG(a.pagerank_score) FILTER (WHERE NOT {RS}))::numeric, 6) AS ort_pagerank,
+           COALESCE(SUM(u.kara) FILTER (WHERE NOT {RS}), 0)               AS kara_link,
+           COALESCE(SUM(u.link) FILTER (WHERE NOT {RS}), 0)               AS link,
+           COUNT(*) FILTER (WHERE {RS})                                   AS rastgele_hesap,
+           COALESCE(SUM(u.link) FILTER (WHERE {RS}), 0)                   AS rastgele_link,
+           COALESCE(SUM(u.kara) FILTER (WHERE {RS}), 0)                   AS rastgele_kara_link
     FROM actors a
     LEFT JOIN (SELECT actor_id, COUNT(*) AS link, COUNT(*) FILTER (WHERE threat_score > 0) AS kara
                FROM urls GROUP BY 1) u USING (actor_id)
@@ -60,7 +66,8 @@ if tablo_var("cluster_cards_reddit"):
                            alan_adi_ilk5, subreddit_ilk3 FROM cluster_cards_reddit""")
     kumeler = kumeler.merge(kart, on="kume", how="left")
 sutun = ["kume", "kaynak", "kume_boyutu", "kume_supheli", "kume_supheli_orani",
-         "pilot_hesap", "pilot_supheli", "pilot_kara_link", "pilot_link", "ort_pagerank"]
+         "pilot_hesap", "pilot_supheli", "pilot_kara_link", "pilot_link", "ort_pagerank",
+         "rastgele_hesap", "rastgele_link", "rastgele_kara_link"]
 kumeler = kumeler[sutun + [c for c in kumeler.columns if c not in sutun + ["etiketli"]]]
 
 sol, sag = st.columns([3, 2])
@@ -77,9 +84,13 @@ with sol:
                      "pilot_supheli": st.column_config.NumberColumn("pilot şüpheli"),
                      "pilot_kara_link": st.column_config.NumberColumn("pilot kara liste link"),
                      "pilot_link": st.column_config.NumberColumn("pilot link"),
-                     "ort_pagerank": st.column_config.NumberColumn("ort. PageRank (pilot)", format="%.6f")})
-    st.caption("“tam” = Erol'un grafındaki kümenin tamamı; “pilot” = veritabanındaki hesaplar (şüpheli ve altın set "
-               "ağırlıklı seçildiği için taraflı). TwiBot-22'de tam oran, eğitim etiketli hesaplardaki bot oranı.")
+                     "ort_pagerank": st.column_config.NumberColumn("ort. PageRank (pilot)", format="%.6f"),
+                     "rastgele_hesap": st.column_config.NumberColumn("rastgele hesap"),
+                     "rastgele_link": st.column_config.NumberColumn("rastgele link"),
+                     "rastgele_kara_link": st.column_config.NumberColumn("rastgele kara liste link")})
+    st.caption("“tam” = Erol'un grafındaki kümenin tamamı; “pilot” = şüpheli ve altın set ağırlıklı seçilmiş (taraflı) "
+               "hesaplar; “rastgele” = her kümeden sabit tohumla seçilmiş 10 hesap (taraflı değil, küçük). "
+               "TwiBot-22'de tam oran, eğitim etiketli hesaplardaki bot oranı.")
 with sag:
     goster = goster.assign(nokta=goster.pilot_kara_link + 3)
     fig = px.scatter(goster.dropna(subset=["kume_boyutu", "kume_supheli_orani"]), x="kume_boyutu",
@@ -98,26 +109,28 @@ if secili:
     sec = goster.set_index("kume").loc[secili]
     if pd.notna(sec.kume_boyutu):
         st.caption(f"Kümenin tamamı {int(sec.kume_boyutu)} hesap; aşağıdakiler yalnız veritabanındaki "
-                   f"{int(sec.pilot_hesap)} pilot hesaptan (taraflı alt küme).")
+                   f"{int(sec.pilot_hesap)} pilot (taraflı) ve {int(sec.rastgele_hesap)} rastgele hesaptan. "
+                   "“secim” sütunu hangisi olduğunu gösterir.")
     c = st.columns(3)
-    hesaplar = sorgu("""SELECT actor_id, platform, is_bot, bot_score, pagerank_score, betweenness_score,
-                               followers_count, post_count
-                        FROM actors WHERE cluster_id = %s ORDER BY pagerank_score DESC NULLS LAST""", (secili,))
+    sec_kol = "a.secim" if SECIM else "'pilot'"
+    hesaplar = sorgu(f"""SELECT actor_id, {sec_kol} AS secim, platform, is_bot, bot_score, pagerank_score,
+                                betweenness_score, followers_count, post_count
+                         FROM actors a WHERE cluster_id = %s ORDER BY pagerank_score DESC NULLS LAST""", (secili,))
     alan = sorgu("""SELECT u.domain, COUNT(*) AS link, COUNT(*) FILTER (WHERE u.threat_score > 0) AS kara
                     FROM urls u JOIN actors a USING (actor_id)
                     WHERE a.cluster_id = %s AND u.domain IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 15""", (secili,))
-    icerik = sorgu("""SELECT c.actor_id, c.content_type, c.created_at, c.text_content
+    icerik = sorgu(f"""SELECT c.actor_id, {sec_kol} AS secim, c.content_type, c.created_at, c.text_content
                       FROM contents c JOIN actors a USING (actor_id)
                       WHERE a.cluster_id = %s ORDER BY c.created_at DESC NULLS LAST LIMIT 30""", (secili,))
     with c[0]:
-        st.markdown("**Hesaplar (pilot)**")
+        st.markdown("**Hesaplar (pilot + rastgele)**")
         st.dataframe(hesaplar, hide_index=True, use_container_width=True, height=360)
     with c[1]:
-        st.markdown("**En çok paylaşılan alan adları (pilot)**")
+        st.markdown("**En çok paylaşılan alan adları (pilot + rastgele)**")
         st.dataframe(alan, hide_index=True, use_container_width=True, height=360)
     with c[2]:
-        st.markdown("**Son içerikler (pilot)**")
+        st.markdown("**Son içerikler (pilot + rastgele)**")
         icerik["text_content"] = icerik.text_content.map(kisalt)
-        st.dataframe(icerik[["actor_id", "content_type", "text_content"]], hide_index=True,
+        st.dataframe(icerik[["actor_id", "secim", "content_type", "text_content"]], hide_index=True,
                      use_container_width=True, height=360)
     st.page_link("sayfalar/ag_grafigi.py", label="Bu kümenin ağını göster", icon=":material/hub:")
