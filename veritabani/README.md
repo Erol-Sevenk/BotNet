@@ -54,12 +54,12 @@ Görünümler üç adımda gelişti:
 | `db_duzelt.py` | Tek seferlik düzeltme: NaN → NULL, Reddit'te yanlışlıkla "insan" yazılan 240 hesabı NULL yapma, küme özetlerinde kaybolan küme kimliğini geri getirme, `split` sütunu |
 | `skor_guncelle.py` | Erol'un graf skorlarını (`graf_skorlari_reddit.parquet`) `actors` tablosuna UPDATE eder; boşlar NULL kalır |
 | `t22_yukle.py` | TwiBot-22 pilotunu (`t22_pilot_v2/`) yükler; eski pilotu siler |
-| `kume_ozet_yukle.py` | Küme özetleri, şüpheli TwiBot kümeleri, Reddit küme kartı (220 küme) ve alan adı bileşenleri. Kart, skorlar ve bileşenler aynı Leiden koşusundan **birlikte** yüklenmeli |
+| `kume_ozet_yukle.py` | Küme özetleri, şüpheli TwiBot kümeleri, Reddit küme kartı (Kasım koşusunda 178 küme) ve alan adı bileşenleri. Kart, skorlar ve bileşenler aynı Leiden koşusundan **birlikte** yüklenmeli |
 | `ek_yukle.py` | TwiBot-22 bot skoru (`actors.bot_score`), hesap içerik özellikleri (`actor_features_t22`), mention/retweet/reply/quote kenarları |
 | `tehdit_yukle.py` | Faruk'un MetaMask kara listesi eşleşmelerini `urls.threat_score`'a yazar (url_norm + platform). Zayıf etiketle döngüsel olduğu için **modele özellik değil**, yalnız RAG/rapor |
 | `altin_yukle.py` | Altın seti (293 kart) `altin_set` tablosuna yükler. Etiket = Claude + Gemini + GLM çoğunluğu, 30 deneme kartında insan referansı. Belirsiz kartlar `belirsiz` ile işaretli; oranlar `agirlik` ile hesaplanır |
 | `vektorle.py` | Vektörü boş içerikleri all-MiniLM-L6-v2 (384 boyut) ile vektörler (CUDA varsa GPU) |
-| `hibrit_ara.py` | RAG: anahtar kelime (tsvector) + anlam (pgvector) aramasını RRF ile birleştirir; `kume` komutu küme kartı, alan adları, kara liste ve içerik örneklerinden **etiketsiz** kanıt paketi çıkarıp yerel LLM'e (Ollama) Türkçe rapor yazdırır |
+| `hibrit_ara.py` | RAG: anahtar kelime (tsvector) + anlam (pgvector) aramasını RRF ile birleştirir; `kume` komutu küme kartı, alan adları, kara liste ve içerik örneklerinden **etiketsiz** kanıt paketi çıkarıp yerel LLM'e (Ollama) Türkçe rapor yazdırır. Paketin esası kümenin tamamı (`tam_kume`: küme kartı + boyut); veritabanından hesaplanan sayılar taraflı pilot alt kümesinden geldiği için ayrı `pilot_alt_kumesi` bölümünde, kapsama oranıyla verilir |
 | `ekran_ciktilari.py` | Sunum için güncel tablo çıktılarını üretir |
 
 ## Kurulum
@@ -91,24 +91,25 @@ py scripts/vektorle.py         # vektörleme
 ## RAG kullanımı
 
 ```bash
-py scripts/hibrit_ara.py kumeler                                   # kümeleri listele
+py scripts/hibrit_ara.py kumeler                                   # kümeleri listele (tam boyut + pilot)
 py scripts/hibrit_ara.py ara "free airdrop claim wallet" --kaynak reddit_live
-py scripts/hibrit_ara.py kume rd_k4_17 --llm                       # Ollama ile küme raporu
+py scripts/hibrit_ara.py kume rd_k5_1 --llm                        # Ollama ile küme raporu (kimlikler koşuya özel, önce kumeler)
 ```
 LLM yerel çalışır (Ollama, önerilen model `qwen2.5:7b`); hiçbir metin harici API'ye gönderilmez.
 Zayıf etiket ve gerçek etiketler LLM'e verilmez (döngüsellik).
 
-## Güncel durum (29 Kasım 2026)
+## Güncel durum (11 Aralık 2026, Kasım güncellemesi)
 
 | Tablo | reddit_live | twibot22 |
 |---|---|---|
-| actors | 331 (305 PageRank) | 167 (112 bot, 13 şüpheli küme) |
-| contents (hepsi vektörlü) | 28.634 | 3.305 |
-| urls (kara listede) | 38.514 (201) | 12.215 (0) |
+| actors | 331 (90 zayıf etiket şüpheli, 299 kümeli) | 167 (112 bot, 13 şüpheli küme) |
+| contents (hepsi vektörlü) | 31.441 | 3.305 |
+| urls (kara listede) | 43.056 (195) | 12.215 (0) |
 | altin_set | 293 kart | — |
 
 ## Bilinen sınırlar
-- Reddit etiketleri zayıf etiket: 91 şüpheli dışındakiler "insan" değil, **bilinmiyor** (NULL).
-- `cluster_id` tek Leiden koşusuna aittir; yeni koşuda değişir, üç graf dosyası birlikte yeniden yüklenmeli.
+- Reddit etiketleri zayıf etiket: 90 şüpheli dışındakiler "insan" değil, **bilinmiyor** (NULL).
+- `cluster_id` tek Leiden koşusuna aittir; yeni koşuda değişir, dört graf dosyası birlikte yeniden yüklenmeli ve eski kimlikler silinmeli.
+- Veritabanındaki Reddit hesapları **taraflı bir pilottur** (şüpheli ve altın set ağırlıklı; 90 şüphelinin hepsi pilotta). Pilottan hesaplanan küme sayıları kümeyi temsil etmez: `rd_k5_1` grafta 356 hesap / 48 şüpheli iken pilotta 54 hesap / 48 şüpheli. Küme oranları için `cluster_summaries_reddit` / `cluster_cards_reddit` (tam küme) kullanılmalı.
 - `threat_score` yalnız rapor içindir; Reddit zayıf etiketinin zararlı link sinyali de MetaMask'tan geldiği için modele verilmez.
 - Altın set etiketi "gerçek" değil, "LLM + insan konsensüsü"dür; belirsiz kartlar ayrı raporlanmalıdır.
