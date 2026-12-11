@@ -13,7 +13,7 @@ anlatim("""
 - **Zaman içinde:** günlere göre dağılım (kampanyanın ne zaman aktif olduğu).
 - **En çok yayan hesaplar:** en çok kara liste linki paylaşan hesaplar.
 
-**Anlatırken:** Kara liste linklerinin Erol'un kampanya kümelerinde yoğunlaşması, graf analizi ile tehdit verisinin aynı kampanyayı gösterdiğini doğruluyor. **Dikkat:** zayıf etiketin "zararlı link" sinyali de MetaMask'tan geldiği için bu örtüşme bağımsız kanıt sayılmaz (döngüsellik); bağımsız doğrulama *Altın set* sayfasında. TwiBot-22'de kara liste eşleşmesi yok.
+**Anlatırken:** Kara liste linkleri birkaç kümede yoğunlaşıyor; kampanyanın dolandırıcılık alan adlarını hangi hesapların yaydığı burada görülür. **Dikkat:** zayıf etiketin "zararlı link" sinyali de MetaMask'tan geldiği için bu örtüşme bağımsız kanıt sayılmaz (döngüsellik); bağımsız doğrulama *Altın set* sayfasında. TwiBot-22'de kara liste eşleşmesi yok.
 """)
 st.caption("Kaynak: MetaMask eth-phishing-detect (Faruk). threat_score yalnız raporlama içindir, "
            "modele özellik olarak verilmez (Reddit zayıf etiketiyle döngüsel).")
