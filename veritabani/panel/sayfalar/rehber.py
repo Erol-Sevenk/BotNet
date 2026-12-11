@@ -7,7 +7,7 @@ st.caption("Projenin ve panelin kısa anlatımı. Sunumda buradan başlayıp say
 
 o = sorgu("""
     SELECT
-      (SELECT COUNT(*) FROM actors WHERE dataset_source = 'reddit_live')            AS reddit_hesap,
+      (SELECT COUNT(*) FROM actors WHERE dataset_source = 'reddit_live')            AS reddit_tum,
       (SELECT COUNT(*) FROM actors WHERE dataset_source = 'reddit_live' AND is_bot) AS reddit_supheli,
       (SELECT COUNT(*) FROM actors WHERE dataset_source = 'twibot22')               AS t22_hesap,
       (SELECT COUNT(*) FROM actors WHERE dataset_source = 'twibot22' AND is_bot)    AS t22_bot,
@@ -15,6 +15,12 @@ o = sorgu("""
 """).iloc[0]
 
 icerik_metin = f"{int(o.icerik):,}".replace(",", ".")
+SECIM = bool(sorgu("""SELECT EXISTS (SELECT 1 FROM information_schema.columns
+                                     WHERE table_name = 'actors' AND column_name = 'secim') AS v""").iloc[0, 0])
+rastgele = int(sorgu("SELECT COUNT(*) AS n FROM actors WHERE secim = 'kume_rastgele'").iloc[0, 0]) if SECIM else 0
+reddit_pilot = int(o.reddit_tum) - rastgele
+rastgele_metin = (f" Ayrıca taraflı olmasın diye kümelerden sabit tohumla seçilmiş **{rastgele:,} rastgele hesap**".replace(",", ".")
+                  + " (kartı olan her kümeden 10) var; RAG'daki içerik örnekleri yalnız bunlardan gelir." if rastgele else "")
 
 st.header("Projenin amacı", divider=True)
 st.markdown(f"""
@@ -24,7 +30,7 @@ hesaplar arasındaki **ilişkilere** (yanıtlaşma, ortak link paylaşımı, tak
 bakılınca aynı kampanyanın parçası olarak ortaya çıkıyor.
 
 - **Reddit** — asıl uygulama alanı, **etiketsiz** gerçek veri (Bluesky verisi de toplandı, panel pilotunda yok).
-  Paneldeki pilot: **{o.reddit_hesap} hesap**, bunların **{o.reddit_supheli}**'i zayıf etiketle şüpheli.
+  Paneldeki pilot: **{reddit_pilot} hesap**, bunların **{o.reddit_supheli}**'i zayıf etiketle şüpheli (pilot şüpheli ağırlıklı seçildi).{rastgele_metin}
 - **TwiBot-22** — hazır, **etiketli** bot veri seti; yöntemlerin işe yarayıp yaramadığını burada ölçüyoruz.
   Pilot: **{o.t22_hesap} hesap**, **{o.t22_bot}**'i gerçek etikete göre bot.
 - Toplam **{icerik_metin} içerik** (gönderi / yorum / tweet), hepsi anlamsal arama için vektörlü.
