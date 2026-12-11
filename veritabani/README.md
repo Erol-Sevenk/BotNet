@@ -59,7 +59,8 @@ Görünümler üç adımda gelişti:
 | `tehdit_yukle.py` | Faruk'un MetaMask kara listesi eşleşmelerini `urls.threat_score`'a yazar (url_norm + platform). Zayıf etiketle döngüsel olduğu için **modele özellik değil**, yalnız RAG/rapor |
 | `altin_yukle.py` | Altın seti (293 kart) `altin_set` tablosuna yükler. Etiket = Claude + Gemini + GLM çoğunluğu, 30 deneme kartında insan referansı. Belirsiz kartlar `belirsiz` ile işaretli; oranlar `agirlik` ile hesaplanır |
 | `vektorle.py` | Vektörü boş içerikleri all-MiniLM-L6-v2 (384 boyut) ile vektörler (CUDA varsa GPU) |
-| `hibrit_ara.py` | RAG: anahtar kelime (tsvector) + anlam (pgvector) aramasını RRF ile birleştirir; `kume` komutu küme kartı, alan adları, kara liste ve içerik örneklerinden **etiketsiz** kanıt paketi çıkarıp yerel LLM'e (Ollama) Türkçe rapor yazdırır. Paketin esası kümenin tamamı (`tam_kume`: küme kartı + boyut); veritabanından hesaplanan sayılar taraflı pilot alt kümesinden geldiği için ayrı `pilot_alt_kumesi` bölümünde, kapsama oranıyla verilir |
+| `hibrit_ara.py` | RAG: anahtar kelime (tsvector) + anlam (pgvector) aramasını RRF ile birleştirir; `kume` komutu küme kartı, alan adları, kara liste ve içerik örneklerinden **etiketsiz** kanıt paketi çıkarıp yerel LLM'e (Ollama) Türkçe rapor yazdırır. Paketin esası kümenin tamamı (`tam_kume`: küme kartı + boyut); veritabanından hesaplanan sayılar taraflı pilot alt kümesinden geldiği için ayrı `pilot_alt_kumesi` bölümünde, kapsama oranıyla verilir; içerik örnekleri yalnız rastgele küme örnekleminden gelir |
+| `rastgele_yukle.py` | Taraflı olmayan **rastgele küme örneklemi** (Faruk, 11 Aralık): kartı olan 178 kümenin her birinden, pilot dışından, sabit tohumla (20261211) 10 hesap = 1.780 hesap; içerikleri, linkleri ve kenarlarıyla. `actors.secim` = `pilot` / `kume_rastgele` |
 | `ekran_ciktilari.py` | Sunum için güncel tablo çıktılarını üretir |
 
 ## Kurulum
@@ -85,6 +86,7 @@ py scripts/kume_ozet_yukle.py  # küme özetleri + küme kartı + alan adı bile
 py scripts/ek_yukle.py         # bot skoru, içerik özellikleri, etkileşim kenarları
 py scripts/tehdit_yukle.py     # MetaMask tehdit skoru
 py scripts/altin_yukle.py      # altın set
+py scripts/rastgele_yukle.py   # rastgele küme örneklemi (sonra tehdit_yukle.py + vektorle.py)
 py scripts/vektorle.py         # vektörleme
 ```
 
@@ -102,14 +104,14 @@ Zayıf etiket ve gerçek etiketler LLM'e verilmez (döngüsellik).
 
 | Tablo | reddit_live | twibot22 |
 |---|---|---|
-| actors | 331 (90 zayıf etiket şüpheli, 299 kümeli) | 167 (112 bot, 13 şüpheli küme) |
-| contents (hepsi vektörlü) | 31.441 | 3.305 |
-| urls (kara listede) | 43.056 (195) | 12.215 (0) |
+| actors | 331 pilot (90 zayıf etiket şüpheli) + 1.780 rastgele küme örneklemi | 167 (112 bot, 13 şüpheli küme) |
+| contents (hepsi vektörlü) | 42.085 | 3.305 |
+| urls (kara listede) | 44.144 (197) | 12.215 (0) |
 | altin_set | 293 kart | — |
 
 ## Bilinen sınırlar
 - Reddit etiketleri zayıf etiket: 90 şüpheli dışındakiler "insan" değil, **bilinmiyor** (NULL).
 - `cluster_id` tek Leiden koşusuna aittir; yeni koşuda değişir, dört graf dosyası birlikte yeniden yüklenmeli ve eski kimlikler silinmeli.
-- Veritabanındaki Reddit hesapları **taraflı bir pilottur** (şüpheli ve altın set ağırlıklı; 90 şüphelinin hepsi pilotta). Pilottan hesaplanan küme sayıları kümeyi temsil etmez: `rd_k5_1` grafta 356 hesap / 48 şüpheli iken pilotta 54 hesap / 48 şüpheli. Küme oranları için `cluster_summaries_reddit` / `cluster_cards_reddit` (tam küme) kullanılmalı.
+- Veritabanındaki Reddit hesapları **taraflı bir pilottur** (şüpheli ve altın set ağırlıklı; 90 şüphelinin hepsi pilotta). Pilottan hesaplanan küme sayıları kümeyi temsil etmez: `rd_k5_1` grafta 356 hesap / 48 şüpheli iken pilotta 54 hesap / 48 şüpheli. Küme oranları için `cluster_summaries_reddit` / `cluster_cards_reddit` (tam küme) kullanılmalı. Taraflı olmayan örnek gerekiyorsa `secim = 'kume_rastgele'` hesaplarını kullanın (küme başına 10).
 - `threat_score` yalnız rapor içindir; Reddit zayıf etiketinin zararlı link sinyali de MetaMask'tan geldiği için modele verilmez.
 - Altın set etiketi "gerçek" değil, "LLM + insan konsensüsü"dür; belirsiz kartlar ayrı raporlanmalıdır.
