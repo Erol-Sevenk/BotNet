@@ -61,6 +61,7 @@ Görünümler üç adımda gelişti:
 | `vektorle.py` | Vektörü boş içerikleri all-MiniLM-L6-v2 (384 boyut) ile vektörler (CUDA varsa GPU) |
 | `hibrit_ara.py` | RAG: anahtar kelime (tsvector) + anlam (pgvector) aramasını RRF ile birleştirir; `kume` komutu küme kartı, alan adları, kara liste ve içerik örneklerinden **etiketsiz** kanıt paketi çıkarıp yerel LLM'e (Ollama) Türkçe rapor yazdırır. Paketin esası kümenin tamamı (`tam_kume`: küme kartı + boyut); veritabanından hesaplanan sayılar taraflı pilot alt kümesinden geldiği için ayrı `pilot_alt_kumesi` bölümünde, kapsama oranıyla verilir; içerik örnekleri yalnız rastgele küme örnekleminden gelir |
 | `rastgele_yukle.py` | Taraflı olmayan **rastgele küme örneklemi** (Faruk, 11 Aralık): kartı olan 178 kümenin her birinden, pilot dışından, sabit tohumla (20261211) 10 hesap = 1.780 hesap; içerikleri, linkleri ve kenarlarıyla. `actors.secim` = `pilot` / `kume_rastgele` |
+| `rapor_yukle.py` | Faruk'un RAG küme raporlarını (`rag/kume_rapor.parquet`, 448 rapor: Reddit 178, TwiBot-22 270) `kume_rapor` tablosuna yükler: seviye (düşük / orta / yüksek), doğrulama, rapor JSON'u (topluluk, lehine / aleyhine kanıt + kaynağı, gerekçe) ve modele giden kanıt paketi. Panelde **LLM ön değerlendirmesi** sayfasında gösterilir; seviye bot hükmü değildir, modele özellik olarak verilmez |
 | `ekran_ciktilari.py` | Sunum için güncel tablo çıktılarını üretir |
 
 ## Kurulum
@@ -88,6 +89,7 @@ py scripts/tehdit_yukle.py     # MetaMask tehdit skoru
 py scripts/altin_yukle.py      # altın set
 py scripts/rastgele_yukle.py   # rastgele küme örneklemi (sonra tehdit_yukle.py + vektorle.py)
 py scripts/vektorle.py         # vektörleme
+py scripts/rapor_yukle.py      # RAG küme raporları (Faruk, rag/kume_rapor.parquet)
 ```
 
 ## RAG kullanımı
@@ -100,6 +102,9 @@ py scripts/hibrit_ara.py kume rd_k5_1 --llm                        # Ollama ile 
 LLM yerel çalışır (Ollama, önerilen model `qwen2.5:7b`); hiçbir metin harici API'ye gönderilmez.
 Zayıf etiket ve gerçek etiketler LLM'e verilmez (döngüsellik).
 
+Takımın asıl raporları Faruk'un RAG hattından gelir (12 Aralık, `google/gemini-4-argon`, 448/448 doğrulamadan geçti):
+Reddit'te `rd_k5_1` yüksek, 13 küme orta, 164 küme düşük; TwiBot-22'de 17 / 68 / 185. Ayrıntı: `docs/veri-sozlugu.md` §12.
+
 ## Güncel durum (11 Aralık 2026, Kasım güncellemesi)
 
 | Tablo | reddit_live | twibot22 |
@@ -108,6 +113,7 @@ Zayıf etiket ve gerçek etiketler LLM'e verilmez (döngüsellik).
 | contents (hepsi vektörlü) | 42.085 | 3.305 |
 | urls (kara listede) | 44.144 (197) | 12.215 (0) |
 | altin_set | 293 kart | — |
+| kume_rapor (LLM ön değerlendirmesi) | 178 küme | 270 küme |
 
 ## Bilinen sınırlar
 - Reddit etiketleri zayıf etiket: 90 şüpheli dışındakiler "insan" değil, **bilinmiyor** (NULL).
