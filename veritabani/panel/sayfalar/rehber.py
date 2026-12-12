@@ -71,6 +71,7 @@ st.markdown("""
 | **Kara liste / tehdit skoru** | Paylaşılan link MetaMask'ın kripto dolandırıcılık listesindeyse 1. Yalnız raporlama için; modele girdi olarak verilmez. |
 | **Altın set** | 293 hesaplık doğrulama örneklemi; üç LLM'in (Claude, Gemini, GLM) çoğunluk oyu + 30 kartta Faruk'un elle kontrolü. "Kesin doğru" değil, **konsensüs** etiketi. |
 | **Katman (Y / S / R)** | Altın setin örnekleme grupları: Y = zayıf etiket şüpheli, S = tek sinyalli, R = rastgele. |
+| **LLM ön değerlendirmesi** | Faruk'un RAG hattı: kod kümenin tamamından etiketsiz bir kanıt paketi kurar, dil modeli küme için düşük / orta / yüksek seviyesi ve lehine / aleyhine kanıt yazar, doğrulayıcı her iddiayı denetler. Bot hükmü değil. |
 | **Precision (isabet)** | Şüpheli dediklerimizin ne kadarının gerçekten şüpheli çıktığı. |
 | **Erken uyarı** | Eşikleri aşan (çok şüpheli hesap + kara liste link) kümelerin otomatik listelenmesi. |
 """)
@@ -94,6 +95,7 @@ st.markdown("""
 4. **Tehdit / kara liste** — kampanyanın kullandığı dolandırıcılık alan adları ve yayan hesaplar.
 5. **Hesap detayı** — tek bir şüpheli hesabın içerikleri ve linkleri (somut örnek).
 6. **Altın set ve erken uyarı** — kurallarımızın ne kadar isabetli olduğu ve uyarı mekanizması.
+7. **LLM ön değerlendirmesi** — `rd_k5_1` raporunu açın: kanıtların kaynağına tıklayıp sayının ve pasajın nereden geldiğini gösterin.
 
 Her sayfanın başındaki **"Bu sayfa ne gösteriyor?"** kutusunda o sayfanın anlatım notu var.
 """)
