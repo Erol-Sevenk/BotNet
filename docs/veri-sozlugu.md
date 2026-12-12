@@ -465,7 +465,7 @@ con.sql(f"SELECT relation, count(*), sum(weight) FROM {redge} GROUP BY 1")
 - **Co-URL adayları:** Reddit içi link, ana sayfa (`url_norm` = domain) ve açılmamış kısa link dışarıda; açılan kısa linkler hedef `url_norm` ile (§10). Yalnız 2–100 hesabın paylaştığı linkler (`reddit_bluesky`'de iki platformun toplamı). Koordinasyon aralığı veriden (ilk iki hesabın ilk paylaşımı arasındaki sürenin %10'luk dilimi): Reddit'te 449 sn (TwiBot'ta 776; Ekim'e kadar 442, 6 subreddit'le 335 sn'ydi, aralık veriden hesaplandığı için yeni veriyle değişir).
 - **Ağırlık eşiği uygulanmadı:** tüm çiftler var; eşiği modelde seç. Reddit'te etiket olmadığı için eşik TwiBot-22 val'de seçilir veya altın setle doğrulanır. `kontrol.json` → `kenar`: eşik (1, 2, 3, 5) başına kenar ve kapsanan Reddit yazarı.
 - ⚠️ `co_url` Reddit'te seyrek: dış linklerin %96'sını tek yazar paylaşmış. Ana yapı `yanit`.
-- `reddit_bluesky` **son hâlinde** (karar 13): ortak dönem 2026-10-29 15:20 – 2026-11-30 (~33 gün); 425 link 24 saat içinde iki platformda. Bluesky toplaması bittiği için bundan sonraki aylık yenilemelerde değişmez (yeni Reddit ayının Bluesky karşılığı yok). Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil. Kasım'da ilk kez görünen Reddit yazarları 653 kenarda.
+- `reddit_bluesky` **son hâlinde** (karar 13): ortak dönem 2026-10-29 15:20 – 2026-11-30 (~33 gün); 425 link 24 saat içinde iki platformda. Bluesky toplaması bittiği için bundan sonraki aylık yenilemelerde değişmez (yeni Reddit ayının Bluesky karşılığı yok). Kenar "aynı linki paylaştılar" demek, "aynı kişi" değil. Kasım'da ilk kez görünen Reddit yazarları 653 kenarda. ⛔ **Modele / grafa verilmez** (karar 15): yazarların %0,15'i, bu 347 yazarda şüpheli 3.
 - ⚠️ Kasım `co_url` / `es_zamanli`'yi az büyüttü: ağırlık ≥ 2 olan 148 `co_url` kenarının yalnız 2'si Kasım'ın yeni yazarlarına değiyor.
 - Düğümler: `r_…` → `reddit_temiz/author.parquet`; `b_…` → `bluesky/url_*.parquet` (`author_id`).
 
@@ -687,7 +687,7 @@ test = con.sql(f"""SELECT * FROM '{C}/user.parquet' JOIN '{C}/user_features.parq
 
 Jetstream v2'den (herkese açık firehose) **yalnız linkli gönderilerin linkleri**: gönderi metni, takip ve yanıt bilgisi yok. Toplama Faruk'un bilgisayarında 2026-10-29 15:20 – 2026-12-01 00:00 UTC arasında çalıştı ve **bitti** (karar 13; `src/bluesky_pilot.py run`); dosyalar `export` ile üretilip Drive'a kondu, veri seti artık değişmez. Kaynak, saklanan alanlar ve kurallar: [veri kaynakları §7](veri-kaynaklari.md). Pilot bulguları: [Bluesky pilot raporu](bluesky-pilot-raporu.md).
 
-> **Rol (karar 2, 6):** platformlar arası Co-URL kenarı (Reddit ↔ Bluesky aynı link, 24 saat içinde) + Bluesky içi Co-URL. Etiket yok. Moderasyon işaretli hesapların (takendown, throttled) satırları dosyada **yok** (karar 8); kendi silinen gönderi ve hesaplar toplama sırasında silindi.
+> **Rol (karar 2, 6 → 15):** platformlar arası Co-URL kenarı (Reddit ↔ Bluesky aynı link, 24 saat içinde) için toplandı; kenar kuruldu ama çok seyrek çıktığı için **modele ve grafa girmez**, raporda olumsuz bulgu olarak verilir. Bluesky içi Co-URL kurulmaz. Etiket yok. Moderasyon işaretli hesapların (takendown, throttled) satırları dosyada **yok** (karar 8); kendi silinen gönderi ve hesaplar toplama sırasında silindi.
 
 | Dosya | Pencere (UTC) | Satır | Gönderi | Yazar | Boyut |
 |---|---|---:|---:|---:|---:|
@@ -726,7 +726,7 @@ con.sql(f"""
 | `kisaltici` | BOOLEAN | Kısaltıcı (`twibot_tweets.SHORTENERS`) | 1.197.821 satır (%4,2); dlvr.it 320 bin, bit.ly 247 bin, is.gd 233 bin |
 
 - Sayılar üç dosyanın toplamı (2026-12-03).
-- ≥2 farklı yazarın paylaştığı `url_norm`: 1.353.746 (Bluesky içi Co-URL adayı; kenar henüz üretilmedi, [Aralık başı planı](plans/2026-11-16-aralik-basi.md) 13b). TwiBot'taki gibi çok yaygın linkleri kenardan çıkar (k ≤ 100 sınırı, §4.10).
+- ≥2 farklı yazarın paylaştığı `url_norm`: 1.353.746 (Bluesky içi Co-URL kenarı kurulmayacak, karar 15).
 - Hesap bilgisi (açılış tarihi, takipçi) dosyada yok; yalnız kripto bayraklı yazarlar için yerelde toplu sayı var (pilot raporu §5).
 
 ### 9.2 Kullanım uyarıları

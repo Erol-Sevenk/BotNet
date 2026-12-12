@@ -72,5 +72,5 @@ Normalizasyon ekipteki tablolarla aynı (`twibot_tweets.url_sql`): şema, port, 
 
 ## 7. Öneriler ve durumları
 1. ~~Sürekli toplama~~ → toplama 2026-12-01'e kadar sürdü ve bitti (karar 13).
-2. Platformlar arası kenar: ✅ `reddit_bluesky` ([veri sözlüğü §7.6](veri-sozlugu.md)); grafiğe eklenmesi Erol'da.
-3. Bluesky içi Co-URL (tüm dönemde 1,35 M adaylı link): ayrı plan bekliyor ([Aralık başı planı](plans/2026-11-16-aralik-basi.md) 13b). Moderasyon işareti ikinci kaynak olarak hâlâ değerlendirilebilir.
+2. Platformlar arası kenar: `reddit_bluesky` kuruldu ([veri sözlüğü §7.6](veri-sozlugu.md)), ama **modele ve grafa girmez** (karar 15): 33 günde 425 link, 347 Reddit yazarı (%0,15); bu yazarlarda zayıf etiket sinyali sayılamayacak kadar az (şüpheli 3). Pilotun sorusunun cevabı olumsuz: kripto subreddit'leriyle Bluesky arasında ortak link neredeyse yok.
+3. ~~Bluesky içi Co-URL~~ → kurulmayacak (karar 15).

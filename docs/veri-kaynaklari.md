@@ -18,7 +18,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 | AbuseIPDB | OSINT | IP itibarı | — | — | Ücretsiz hesap | 0 $ | ✅ |
 | URLhaus / OpenPhish / PhishTank | OSINT | Etiketli zararlı URL (doğruluk verisi) | Zararlı URL | — | Ücretsiz feed | 0 $ | ⚠️ |
 | SNAP soc-RedditHyperlinks | Reddit | Opsiyonel topluluk tespiti benchmark'ı | Yok | Subreddit→subreddit | Doğrudan indirme | 0 $ | — |
-| Bluesky Jetstream | Bluesky | Platformlar arası Co-URL kenarı (karar 2, 6) — pilot | Yok (moderasyon işareti yan sinyal) | Ortak link (Co-URL) | Herkese açık, anahtarsız | 0 $ | ✅ pilot bitti (bkz. §7) |
+| Bluesky Jetstream | Bluesky | Platformlar arası Co-URL kenarı (karar 2, 6) — pilot; kenar seyrek, modele girmez (karar 15) | Yok (moderasyon işareti yan sinyal) | Ortak link (Co-URL) | Herkese açık, anahtarsız | 0 $ | ✅ pilot bitti (bkz. §7) |
 
 ## 2. X (Twitter) Veri Setleri
 

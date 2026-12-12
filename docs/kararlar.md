@@ -51,3 +51,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 14. **RAG modeli Vertex AI `google/gemini-4-argon` (Google Cloud kredisi); TwiBot-22 kapsamda ama metinsiz.** Küme raporlarını LLM yorumlar, sayıları kod hesaplar; etiket, zayıf etiket ve bot skoru pakete girmez. TwiBot kümelerinde yalnız toplu sayılar ve alan adları gönderilir (tweet metni, kullanıcı adı yok); raporlar val/test etiketleriyle değerlendirilir. GPU kullanılmaz (sorgu gömmesi CPU'da).
     Gerekçe: TwiBot verisi veri sahiplerinin erişim koşulu gereği ekip dışına çıkamaz; AI Studio anahtarı kredi yerine karttan ücretlendirir; GPU geceleri başka projede. Seviyeler ön değerlendirmedir, modele özellik olarak verilmez (Reddit'te MetaMask döngüselliği). Sonuçlar: `docs/veri-sozlugu.md` §12, ayrıntı `docs/plans/2026-12-11-rag.md`.
+
+## 2026-12-12 — Bluesky kenarlarının kapsamı (Faruk onayladı)
+
+15. **`reddit_bluesky` kenarı modele ve graf analizine girmez; raporda olumsuz bulgu olarak verilir. Bluesky içi Co-URL kenarı kurulmaz** (karar 2 ve 6'daki "platformlar arası Co-URL kaynağı" rolü kapanır).
+    Gerekçe: kenar 33 günde 425 link, 4.653 kenar, 347 Reddit yazarı (229.622 yazarın %0,15'i) üretti ve Reddit yazarlarını birbirine değil etiketsiz Bluesky hesaplarına (2.432) bağlıyor. Bu 347 yazarda zayıf etiket sinyali sayılamayacak kadar az (şüpheli 3, zararlı link 1, genç-hızlı 3, kopya metin 1). Pilotun sorusu ("platformlar arası ortak link veri üretir mi?") böylece cevaplandı: kripto subreddit'lerinde neredeyse hiç. Bluesky içi Co-URL'nin etiketi ve hesap bilgisi olmadığından değerlendirmesi yalnız betimsel kalırdı; ekip platformlar arası kenarı hedefliyordu. Veri (`bluesky/`, `reddit_bluesky`) Drive'da olduğu gibi kalır.
