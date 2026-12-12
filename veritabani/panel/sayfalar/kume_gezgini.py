@@ -65,7 +65,12 @@ if tablo_var("cluster_cards_reddit"):
     kart = sorgu("""SELECT cluster_id AS kume, yogunluk, karsilikli_orani,
                            alan_adi_ilk5, subreddit_ilk3 FROM cluster_cards_reddit""")
     kumeler = kumeler.merge(kart, on="kume", how="left")
-sutun = ["kume", "kaynak", "kume_boyutu", "kume_supheli", "kume_supheli_orani",
+if tablo_var("kume_rapor"):   # Faruk'un RAG raporları: LLM ön değerlendirmesi (bot hükmü değil)
+    llm = sorgu("SELECT kume, seviye AS llm_seviye FROM kume_rapor")
+    kumeler = kumeler.merge(llm, on="kume", how="left")
+else:
+    kumeler["llm_seviye"] = None
+sutun = ["kume", "kaynak", "llm_seviye", "kume_boyutu", "kume_supheli", "kume_supheli_orani",
          "pilot_hesap", "pilot_supheli", "pilot_kara_link", "pilot_link", "ort_pagerank",
          "rastgele_hesap", "rastgele_link", "rastgele_kara_link"]
 kumeler = kumeler[sutun + [c for c in kumeler.columns if c not in sutun + ["etiketli"]]]
@@ -73,10 +78,13 @@ kumeler = kumeler[sutun + [c for c in kumeler.columns if c not in sutun + ["etik
 sol, sag = st.columns([3, 2])
 with sol:
     min_hesap = st.slider("En az pilot hesap", 1, int(kumeler.pilot_hesap.max()), 3)
-    goster = kumeler[kumeler.pilot_hesap >= min_hesap].sort_values(
+    onceki = st.session_state.get("secili_kume")   # başka sayfadan (ör. LLM raporu) gelinen küme filtrede kalsın
+    goster = kumeler[(kumeler.pilot_hesap >= min_hesap) | (kumeler.kume == onceki)].sort_values(
         ["kume_supheli", "pilot_supheli", "pilot_kara_link"], ascending=False, na_position="last")
     st.dataframe(goster, use_container_width=True, hide_index=True, height=420,
                  column_config={
+                     "llm_seviye": st.column_config.TextColumn(
+                         "LLM seviyesi", help="RAG raporunun ön değerlendirmesi (düşük / orta / yüksek); bot hükmü değil."),
                      "kume_boyutu": st.column_config.NumberColumn("küme boyutu (tam)"),
                      "kume_supheli": st.column_config.NumberColumn("şüpheli (tam)"),
                      "kume_supheli_orani": st.column_config.ProgressColumn("şüpheli oranı (tam)", min_value=0, max_value=1),
@@ -103,7 +111,9 @@ with sag:
     st.caption("Nokta büyüklüğü = pilottaki kara liste link sayısı (TwiBot-22'de kara liste eşleşmesi yok).")
 
 st.divider()
-secili = st.selectbox("Küme detayı", goster.kume.tolist())
+kume_listesi = goster.kume.tolist()
+secili = st.selectbox("Küme detayı", kume_listesi,
+                      index=kume_listesi.index(onceki) if onceki in kume_listesi else 0)
 if secili:
     st.session_state["secili_kume"] = secili
     sec = goster.set_index("kume").loc[secili]
@@ -133,4 +143,9 @@ if secili:
         icerik["text_content"] = icerik.text_content.map(kisalt)
         st.dataframe(icerik[["actor_id", "secim", "content_type", "text_content"]], hide_index=True,
                      use_container_width=True, height=360)
-    st.page_link("sayfalar/ag_grafigi.py", label="Bu kümenin ağını göster", icon=":material/hub:")
+    b1, b2 = st.columns(2)
+    b1.page_link("sayfalar/ag_grafigi.py", label="Bu kümenin ağını göster", icon=":material/hub:")
+    if pd.notna(sec.get("llm_seviye")):
+        if b2.button(f"LLM raporunu aç (seviye: {sec.llm_seviye})", icon=":material/psychology:"):
+            st.session_state["rapor_kume"] = secili
+            st.switch_page("sayfalar/llm_rapor.py")
