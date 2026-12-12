@@ -68,8 +68,9 @@ if tablo_var("cluster_cards_reddit"):
 if tablo_var("kume_rapor"):   # Faruk'un RAG raporları: LLM ön değerlendirmesi (bot hükmü değil)
     llm = sorgu("SELECT kume, seviye AS llm_seviye FROM kume_rapor")
     kumeler = kumeler.merge(llm, on="kume", how="left")
+    kumeler["llm_seviye"] = kumeler["llm_seviye"].fillna("rapor yok")
 else:
-    kumeler["llm_seviye"] = None
+    kumeler["llm_seviye"] = "rapor yok"
 sutun = ["kume", "kaynak", "llm_seviye", "kume_boyutu", "kume_supheli", "kume_supheli_orani",
          "pilot_hesap", "pilot_supheli", "pilot_kara_link", "pilot_link", "ort_pagerank",
          "rastgele_hesap", "rastgele_link", "rastgele_kara_link"]
@@ -145,7 +146,7 @@ if secili:
                      use_container_width=True, height=360)
     b1, b2 = st.columns(2)
     b1.page_link("sayfalar/ag_grafigi.py", label="Bu kümenin ağını göster", icon=":material/hub:")
-    if pd.notna(sec.get("llm_seviye")):
+    if sec.get("llm_seviye") in ("düşük", "orta", "yüksek"):
         if b2.button(f"LLM raporunu aç (seviye: {sec.llm_seviye})", icon=":material/psychology:"):
             st.session_state["rapor_kume"] = secili
             st.switch_page("sayfalar/llm_rapor.py")
