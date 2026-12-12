@@ -52,6 +52,7 @@ sayfalar = st.navigation({
     ],
     "Değerlendirme": [
         st.Page("sayfalar/altin_uyari.py", title="Altın set ve erken uyarı", icon=":material/verified:"),
+        st.Page("sayfalar/llm_rapor.py", title="LLM ön değerlendirmesi", icon=":material/psychology:"),
     ],
 })
 
