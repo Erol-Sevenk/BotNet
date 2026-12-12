@@ -130,3 +130,19 @@ def test_kiyas_tanim_aciklama(tmp_path):
 
 def test_yuvarla():
     assert rag._yuvarla({"a": [0.7492542423547144, 724.8421], "b": 3, "c": "x"}) == {"a": [0.7493, 724.8], "b": 3, "c": "x"}
+
+
+def test_reddit_v22_kurallari():
+    p = copy.deepcopy(PAKET)
+    p["tam_kume"]["kart"]["yogunluk"] = 0.015
+    p["hazir_oranlar"]["kara_listeli_alan_adina_link_paylasan_hesap_yuzde"] = 6.0
+    assert rag.dogrula(p, cikti()) == []
+    graf = cikti(lehine=[{"iddia": "Yoğunluk yüksek.", "kaynak": "tam_kume.kart.yogunluk"}])
+    assert any("lehine kanıt olamaz" in h for h in rag.dogrula(p, graf))
+    assert rag.dogrula(p, cikti(aleyhine=[{"iddia": "Yoğunluk olağan.", "kaynak": "tam_kume.kart.yogunluk"}])) == []
+    assert any("yaprak" in h for h in rag.dogrula(p, cikti(aleyhine=[{"iddia": "x", "kaynak": "kanit_pasajlari"}])))
+    assert any("yaprak" in h for h in rag.dogrula(p, cikti(aleyhine=[{"iddia": "x", "kaynak": " c_1"}])))
+    assert any("en fazla 'orta'" in h for h in rag.dogrula(p, cikti(seviye="yüksek")))
+    t = copy.deepcopy(p); t["kaynak"] = "t22"   # TwiBot v2.1 kuralları değişmez
+    assert rag.dogrula(t, graf) == [] and rag.dogrula(t, cikti(seviye="yüksek")) == []
+    assert "lehine" in rag.istem(p).split("KANIT PAKETİ")[0] and "Reddit'e özel" not in rag.istem(t)

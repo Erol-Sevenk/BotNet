@@ -291,8 +291,27 @@ KANIT PAKETİ:
 """
 
 
+# v2.2 (hakem incelemesi 2026-12-11): yalnız Reddit. TwiBot istemi değişmez (v2.1 raporları ve önbelleği geçerli kalır).
+# Kümeyi kuran yanıt grafından türeyen alanlar + Reddit'te olağan tek_icerik_orani: lehine kaynak olamaz.
+LEHINE_YASAK = {"reddit": {"ic_kenar", "ort_derece", "yogunluk", "karsilikli_orani", "kumelenme", "ic_kenar_orani",
+                           "hub_payi", "tek_icerik_orani"}}
+KARA_TAVAN_YUZDE = 10   # kara listeli alan adına link paylaşan hesap payı bunun altındaysa seviye en fazla 'orta'
+REDDIT_KURAL = f"""
+Reddit'e özel ek kurallar (doğrulayıcı ilk üçünü denetler):
+- Şu alanlar "lehine" kaynağı OLAMAZ, çünkü kümeyi kuran yanıt grafının ürünüdür ya da Reddit'te olağandır:
+  {", ".join(sorted(LEHINE_YASAK["reddit"]))}. Bunları yalnız "topluluk" betimlemesinde ya da "aleyhine" kullanabilirsin.
+- hazir_oranlar.kara_listeli_alan_adina_link_paylasan_hesap_yuzde {KARA_TAVAN_YUZDE}'un altındaysa seviye en fazla "orta".
+- "kaynak" tam olarak bir content_id ya da bir YAPRAK alanın yolu olmalı (bölüm adı değil; boşluksuz).
+- "yüksek" için en az iki bağımsız sinyal gerekir (ör. çok sayıda kara listeli hesap VE pasajlarda birebir kopya metin).
+- Payda küçükse (link_sayisi < 20 ya da kara_hesap < 10) oranı güçlü kanıt sayma; bunu belirt.
+- Niyet atfetme ("karma kasma", "filtre aşma", "sahte", "yapay etkileşim" yazma); gözlemi yaz (ör. "3 pasajda birebir aynı metin").
+  Kısa/tek kelimelik yorumlar tek başına şüphe kanıtı değildir.
+"""
+
+
 def istem(p):
-    return TALIMAT + json.dumps(p, ensure_ascii=False, indent=1, default=str)
+    ek = REDDIT_KURAL if p.get("kaynak") == "reddit" else ""
+    return TALIMAT.replace("\nKANIT PAKETİ:\n", ek + "\nKANIT PAKETİ:\n") + json.dumps(p, ensure_ascii=False, indent=1, default=str)
 
 
 # ---------------------------------------------------------------- doğrulama
@@ -346,9 +365,14 @@ def _sayi_var(v, d, yuzde, pakette):
     return False
 
 
-def _kaynak_var(p, kaynak):
-    if any(s.get("content_id") == kaynak for s in p.get("kanit_pasajlari", [])):
-        return True
+_YOK = object()
+
+
+def _kaynak_deger(p, kaynak):
+    """content_id ise pasaj metni, noktalı yolsa paketteki değer; çözülmezse _YOK."""
+    for s in p.get("kanit_pasajlari", []):
+        if s.get("content_id") == kaynak:
+            return s.get("metin", "")
     x = p
     for parca in kaynak.split("."):
         if isinstance(x, dict) and parca in x:
@@ -356,8 +380,12 @@ def _kaynak_var(p, kaynak):
         elif isinstance(x, list) and parca.isdigit() and int(parca) < len(x):
             x = x[int(parca)]
         else:
-            return False
-    return True
+            return _YOK
+    return x
+
+
+def _kaynak_var(p, kaynak):
+    return _kaynak_deger(p, kaynak) is not _YOK
 
 
 def dogrula(p, cikti_json):
@@ -381,7 +409,8 @@ def dogrula(p, cikti_json):
     if not isinstance(c, dict):
         return ["Çıktı bir JSON nesnesi değil."]
     hata = []
-    fazla = set(c) - {"topluluk", "lehine", "aleyhine", "seviye", "gerekce"}
+    reddit_v22 = p.get("kaynak") == "reddit"
+    fazla = set(c) -{"topluluk", "lehine", "aleyhine", "seviye", "gerekce"}
     if fazla:
         hata.append(f"Beklenmeyen alanlar: {sorted(fazla)}")
     metinler = []
@@ -402,8 +431,16 @@ def dogrula(p, cikti_json):
                 hata.append(f"{a}[{i}] {{'iddia': str, 'kaynak': str}} olmalı.")
                 continue
             metinler.append((f"{a}[{i}]", m["iddia"]))
-            if not _kaynak_var(p, m["kaynak"].strip()):
+            k = m["kaynak"].strip()
+            if not _kaynak_var(p, k):
                 hata.append(f"{a}[{i}] kaynak pakette yok: {m['kaynak']!r}")
+            elif reddit_v22 and (k != m["kaynak"] or isinstance(_kaynak_deger(p, k), (dict, list))):
+                hata.append(f"{a}[{i}] kaynak boşluksuz bir content_id ya da yaprak alan yolu olmalı: {m['kaynak']!r}")
+            elif a == "lehine" and k.rsplit(".", 1)[-1] in LEHINE_YASAK.get(p.get("kaynak"), ()):
+                hata.append(f"lehine[{i}] kaynağı {k!r} lehine kanıt olamaz (yanıt grafının ürünü ya da olağan alan).")
+    kara = (p.get("hazir_oranlar") or {}).get("kara_listeli_alan_adina_link_paylasan_hesap_yuzde")
+    if reddit_v22 and c.get("seviye") == "yüksek" and isinstance(kara, (int, float)) and kara < KARA_TAVAN_YUZDE:
+        hata.append(f"Kara listeli alan adına link paylaşan hesap payı %{kara} < %{KARA_TAVAN_YUZDE}: seviye en fazla 'orta'.")
     pakette = _paket_sayilari(p)
     for yer, t in metinler:
         for s, adaylar, yuzde in _sayilar(t):

@@ -28,12 +28,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rag-dizin", default=os.path.join("..", "..", "data", "processed", "rag"))
     ap.add_argument("--sinir", type=int, help="yalnız ilk N küme (deneme)")
+    ap.add_argument("--kaynak", choices=["reddit", "t22"], help="yalnız bu kaynak; diğerinin mevcut satırları korunur")
     a = ap.parse_args()
     import pyarrow as pa
     import pyarrow.parquet as pq
     from pg_ortak import baglan
 
-    liste = kumeler(a.rag_dizin)[: a.sinir]
+    liste = [x for x in kumeler(a.rag_dizin) if a.kaynak in (None, x[1])][: a.sinir]
     print(f"{len(liste)} küme (reddit {sum(k == 'reddit' for _, k in liste)}, t22 {sum(k == 't22' for _, k in liste)})", flush=True)
     cur = baglan().cursor()
     satirlar, t0 = [], time.time()
@@ -54,6 +55,8 @@ def main():
         if i % 10 == 0 or i == len(liste):
             print(f"{i}/{len(liste)} {time.time() - t0:.0f} sn | son: {kume} {satirlar[-1]['dogrulama']}", flush=True)
     yol = os.path.join(a.rag_dizin, "kume_rapor.parquet")
+    if a.kaynak and os.path.exists(yol):   # diğer kaynağın satırlarını koru
+        satirlar = [r for r in pq.read_table(yol).to_pylist() if r["kaynak"] != a.kaynak] + satirlar
     pq.write_table(pa.Table.from_pylist(satirlar), yol + ".tmp")
     os.replace(yol + ".tmp", yol)
     from collections import Counter

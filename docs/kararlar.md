@@ -46,3 +46,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 13. **Bluesky sürekli toplanmaz; toplama 2026-12-01 00:00 UTC'de biter.** Bluesky veri seti 2026-10-29 15:20 – 2026-12-01 00:00 UTC (üç dosya, `İŞLENMİŞ/bluesky/url_*.parquet`); `reddit_bluesky` kenarı bu dönemle son hâlini aldı (2026-12-03). `bluesky.sqlite` yalnız Faruk'un bilgisayarında saklanır (gerçek DID içerir, Parquet'in tek kaynağı).
     Gerekçe: _(toplantıda kaydedilmedi; Faruk tamamlar)_. Uygulama (2026-12-02, Faruk): karar 8 gereği pilot dosyası bitişteki moderasyon / silme durumuyla yeniden üretildi (6.564.021 → 6.043.149 satır). Ayrıntı: `docs/plans/2026-11-16-aralik-basi.md`.
+
+## 2026-12-11 — RAG küme raporları (Faruk onayladı)
+
+14. **RAG modeli Vertex AI `google/gemini-4-argon` (Google Cloud kredisi); TwiBot-22 kapsamda ama metinsiz.** Küme raporlarını LLM yorumlar, sayıları kod hesaplar; etiket, zayıf etiket ve bot skoru pakete girmez. TwiBot kümelerinde yalnız toplu sayılar ve alan adları gönderilir (tweet metni, kullanıcı adı yok); raporlar val/test etiketleriyle değerlendirilir. GPU kullanılmaz (sorgu gömmesi CPU'da).
+    Gerekçe: TwiBot verisi veri sahiplerinin erişim koşulu gereği ekip dışına çıkamaz; AI Studio anahtarı kredi yerine karttan ücretlendirir; GPU geceleri başka projede. Seviyeler ön değerlendirmedir, modele özellik olarak verilmez (Reddit'te MetaMask döngüselliği). Sonuçlar: `docs/veri-sozlugu.md` §12, ayrıntı `docs/plans/2026-12-11-rag.md`.

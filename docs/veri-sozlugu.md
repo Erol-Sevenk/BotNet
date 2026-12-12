@@ -772,7 +772,25 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 - ⚠️ **Yalnız Reddit'te anlamlı.** TwiBot-22'de sinyal yok (eşleşen yazarların bot oranı train %8,2 / taban %5,6; val %19,0 / %25,8; test %33,3 / %24,7, 12 yazar) ve en sık eşleşmeler haber / spor siteleri (büyük olasılıkla sonradan el değiştirip listeye girmiş; listede ekleme tarihi yok → eski linkler için yanlış pozitif). Bluesky'de en sık `2.vu` (112 satır, kısaltıcı / barındırma alan adı bütünüyle listede); eşleşenlerin %3,4'ü `crypto` bayraklı (taban %0,7). → TwiBot ve Bluesky'de `threat_score`'u modele özellik olarak verme; RAG / raporda "MetaMask eşleşmesi" olarak, bu sınırla göster.
 - Sabit commit'e bağlı (`src/metamask.py`); aylık Reddit yenilemesinde commit yükseltilip yeniden üretilir. Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
 
-## 12. Sürüm
+## 12. RAG küme raporları — `rag/` (`İŞLENMİŞ/` kökünde)
+
+Küme başına LLM ön değerlendirmesi: kod sayıları hesaplar ve etiketsiz bir kanıt paketi kurar, model (Vertex `google/gemini-4-argon`) yorumlar, doğrulayıcı denetler. Üretim: `src/rag_kanit.py` + `notebooks/16_rag_kanit.ipynb` (kanıt tabloları), `veritabani/scripts/rag.py` (paket, istem, doğrulayıcı), `rag_kosu.py` (koşu), `rag_degerlendir.py` (TwiBot değerlendirmesi) ([plan](plans/2026-12-11-rag.md)).
+
+| Dosya | Satır | İçerik |
+|---|---|---|
+| `kume_tehdit_reddit.parquet` | 178 | Reddit kartlı küme başına MetaMask özeti (tam küme, pilot değil): `cluster_id`, `n_hesap`, `kara_link`, `kara_hesap`, `kara_hesap_orani`, `riskli_alan_adlari` (JSON metni: alan adı → hesap sayısı) |
+| `kume_karti_t22.parquet` | 759 | TwiBot-22 koordinasyon kümesi kartı (82 sütun; hesap özelliklerinin `ort_`/`med_`'i, `ic_kenar`, `es_zamanli_kenar`, `yogunluk`, saat dağılımı `ort_h00–23`, alan adları, MetaMask). **Etiket yok.** |
+| `kume_degerlendirme_t22.parquet` | 759 | Yalnız değerlendirme için: `n_val_test_etiketli`, `val_test_bot_orani`, `n_train_etiketli`, `train_bot_orani`. **LLM'e verilmez.** |
+| `kume_rapor.parquet` | 448 | `kume`, `kaynak` (`reddit` · `t22`), `seviye` (düşük · orta · yüksek), `dogrulama` (`gecti` · `basarisiz` · `hata`), `deneme` (1–2), `hatalar`, `rapor` (JSON: `topluluk`, `lehine[{iddia, kaynak}]`, `aleyhine[…]`, `seviye`, `gerekce`), `paket` (JSON: modele giden kanıt), `model` |
+
+- **`kara_hesap`** = kara listeli bir alan adına en az bir link paylaşmış hesap (hesabın kendisi listede değil). **`kara_link`** = eşleşen **tekil** URL sayısı; Murat'ın paneli satır (paylaşım) sayıyor, iki sayı farklı olabilir.
+- **Kapsam:** Reddit 178 kartlı kümenin tamamı; TwiBot-22'de ≥ 3 val/test etiketli 270 küme (etiket yalnız küme seçiminde kullanılır).
+- ⛔ **Pakete girmeyenler:** etiket, zayıf etiket, bot skoru (`yasak_alan_kontrol` + test). TwiBot'ta tweet metni ve kullanıcı adı yok (veri sahiplerinin erişim koşulu); Reddit pasajları yalnız `secim = 'kume_rastgele'` hesaplardan, 280 karakter.
+- **Sürümler:** Reddit raporları paket/istem **v2.2** (graf alanları ve `tek_icerik_orani` lehine kaynak olamaz; kara listeli hesap payı < %10 → en fazla orta); TwiBot raporları v2.1 (istemi v2.2'de değişmedi). v2.1 Reddit çıktısı yerelde `kume_rapor_v21.parquet` (yalnız karşılaştırma).
+- **Sonuçlar (2026-12-12):** 448/448 doğrulamadan geçti. Seviye Reddit 164 / 13 / 1, TwiBot 185 / 68 / 17. TwiBot: seviye ile val/test bot oranı Spearman ρ = +0,25 [GA95 +0,13, +0,37] (metin tekrarı +0,00, train etiket oranı +0,19, rastgele −0,07); düşük ↔ diğerleri ayrışıyor, orta ↔ yüksek ayrışmıyor. Reddit bağımsız kör hakem (22 küme): seviye uyumu 21/22.
+- ⚠️ **Sınırlar:** `seviye` bir ön değerlendirmedir, bot hükmü değil; modele özellik olarak verme (Reddit'te MetaMask döngüselliği, §11). Bilinen küçük hatalar: bazı raporlar `kara_hesap`'ı "payda" diye anıyor (istemdeki ifadeden), `ilk_gorulme_gun_medyan`'ı yönü belirsiz yorumluyor; az hesapla sınırlı yoğun link sinyalini düşük okuyabiliyor (rd_k5_11).
+
+## 13. Sürüm
 
 | Katman | Üreten | Commit |
 |---|---|---|
@@ -792,5 +810,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 | Reddit kenarları (`reddit_temiz/edge_turetilmis/`) | `src/reddit_edges.py`, `notebooks/09_reddit_kenar.ipynb` | `9751e73` |
 | Açılan kısa linkler (`kisaltici.parquet`) | `src/resolve_shorteners.py` (Faruk'un bilgisayarında günlük) | `9751e73` |
 | Hesap yaşı vekili (`reddit_hesap_yasi.parquet`) | `src/reddit_author_age.py` (Faruk'un bilgisayarında sürekli) | bu sürüm |
+| RAG kanıt tabloları (`rag/kume_*`) | `src/rag_kanit.py`, `notebooks/16_rag_kanit.ipynb` | `585d932` |
+| RAG raporları (`rag/kume_rapor.parquet`) | `veritabani/scripts/rag.py`, `rag_kosu.py` (yerel, Vertex) | bu sürüm |
 
 Sorular ve düzeltmeler: Faruk.
