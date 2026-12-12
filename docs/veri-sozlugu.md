@@ -351,7 +351,7 @@ SELECT target_id, source_id FROM edge WHERE relation = 'followers'
 
 ## 7. Reddit — `reddit_temiz/`
 
-Arctic Shift'ten 8 subreddit, Nisan–Kasım 2026 (aylık yenilenir; son: 2026-12-03, Kasım; r/ethereum ve r/defi 2026-11-15'te aynı dönemle eklendi, [plan](plans/2026-11-15-ethereum-defi-ekleme.md); toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
+Arctic Shift'ten 8 subreddit, Nisan–Kasım 2026 (**sabit; aylık yenileme sona erdi, karar 16**; son indirme 2026-12-03, Kasım; r/ethereum ve r/defi 2026-11-15'te aynı dönemle eklendi, [plan](plans/2026-11-15-ethereum-defi-ekleme.md); toplama: `src/reddit_pilot.py`, [asıl toplama planı](plans/2026-10-24-reddit-asil-toplama.md); dönüşüm: [Reddit → Parquet planı](plans/2026-11-01-reddit-parquet.md)). **Etiket yok:** zayıf etiket yaklaşımı `docs/veri-kaynaklari.md` → "Bot etiketleri"; Reddit'te iddia "bot" değil, "şüpheli / koordineli hesap". Tablolar tek dosya ve küçük; Drive'dan doğrudan okunabilir.
 
 ```python
 R = f"{processed}/reddit_temiz"
@@ -770,7 +770,7 @@ Bluesky'daki kısa linklerin (bit.ly, dlvr.it…) hedefleri. Faruk'un bilgisayar
 - **Sayılar (2026-12-03, commit `6284ea8`; Reddit Nisan–Kasım, Bluesky üç dosya):** Reddit 35 link · 29 alan adı · 180 yazar · Bluesky 302 · 38 · 67 · TwiBot-22 128 · 29 · 82. Önceki (2026-11-29, `86642e9`): Reddit 35 · 29 · 186, Bluesky 54 · 15 · 15 (yalnız pilot), TwiBot-22 137 · 32 · 104.
 - Liste sürümler arasında değişiyor (girdi silinebiliyor): `86642e9` → `6284ea8` arasında Reddit'te 3 alan adı listeden çıktı, 3 yeni eşleşti; TwiBot'ta 2 çıktı. Reddit eşleşmeleri Temmuz'da en yüksek (70 yazar), Kasım'da 4 yazar.
 - ⚠️ **Yalnız Reddit'te anlamlı.** TwiBot-22'de sinyal yok (eşleşen yazarların bot oranı train %8,2 / taban %5,6; val %19,0 / %25,8; test %33,3 / %24,7, 12 yazar) ve en sık eşleşmeler haber / spor siteleri (büyük olasılıkla sonradan el değiştirip listeye girmiş; listede ekleme tarihi yok → eski linkler için yanlış pozitif). Bluesky'de en sık `2.vu` (112 satır, kısaltıcı / barındırma alan adı bütünüyle listede); eşleşenlerin %3,4'ü `crypto` bayraklı (taban %0,7). → TwiBot ve Bluesky'de `threat_score`'u modele özellik olarak verme; RAG / raporda "MetaMask eşleşmesi" olarak, bu sınırla göster.
-- Sabit commit'e bağlı (`src/metamask.py`); aylık Reddit yenilemesinde commit yükseltilip yeniden üretilir. Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
+- Sabit commit'e bağlı (`src/metamask.py`, `6284ea8`; aylık yenileme sona erdiği için yükseltilmez, karar 16). Aynı yolda dosya varsa defter üzerine yazmaz: önce Drive'da elle sil.
 
 ## 12. RAG küme raporları — `rag/` (`İŞLENMİŞ/` kökünde)
 

@@ -56,3 +56,8 @@ Alınan kararlar, tarihi ve gerekçesiyle. Yeni karar en alta eklenir; değişen
 
 15. **`reddit_bluesky` kenarı modele ve graf analizine girmez; raporda olumsuz bulgu olarak verilir. Bluesky içi Co-URL kenarı kurulmaz** (karar 2 ve 6'daki "platformlar arası Co-URL kaynağı" rolü kapanır).
     Gerekçe: kenar 33 günde 425 link, 4.653 kenar, 347 Reddit yazarı (229.622 yazarın %0,15'i) üretti ve Reddit yazarlarını birbirine değil etiketsiz Bluesky hesaplarına (2.432) bağlıyor. Bu 347 yazarda zayıf etiket sinyali sayılamayacak kadar az (şüpheli 3, zararlı link 1, genç-hızlı 3, kopya metin 1). Pilotun sorusu ("platformlar arası ortak link veri üretir mi?") böylece cevaplandı: kripto subreddit'lerinde neredeyse hiç. Bluesky içi Co-URL'nin etiketi ve hesap bilgisi olmadığından değerlendirmesi yalnız betimsel kalırdı; ekip platformlar arası kenarı hedefliyordu. Veri (`bluesky/`, `reddit_bluesky`) Drive'da olduğu gibi kalır.
+
+## 2026-12-12 — Veri toplamanın bitişi (Faruk)
+
+16. **Aylık Reddit yenilemesi sona erdi; Reddit veri seti Nisan–Kasım 2026'da sabit** (son indirme 2026-12-03, Kasım). Karar 12'deki "aylık yenileme sürer" kaydı ve sözlükteki aylık yenileme adımları (06/09/11/13 yeniden çalıştırma, MetaMask commit yükseltme) artık uygulanmaz; MetaMask `6284ea8`'de sabit. Toplayıcı görevlerin hepsi kapalı (hesap yaşı 2026-12-12'de devre dışı).
+17. **Cresci-2015 kapsam dışı** (indirilmedi, indirilmeyecek). Cresci ailesinden yalnız Cresci-17 dış test seti olarak kalır (karar 10).

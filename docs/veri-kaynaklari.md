@@ -74,7 +74,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Grafik:** Takip (follow) kenarı beklenmiyor; retweet/yanıt ilişkisi tweet alanlarından çıkarılacak. Proje formundaki "takip etkileşimlerini içerir" ifadesi indirmeden sonra doğrulanıp gerekirse düzeltilecek.
 - **Yedekler:** Cresci-2015, MGTAB.
 
-### Cresci-2015 (yedek, indirilmedi)
+### Cresci-2015 (kapsam dışı, karar 17)
 - **Kaynak:** Cresci ve ark. 2015, "Fame for sale: efficient detection of fake Twitter followers" (Decision Support Systems 80). MIB sayfasında "Second dataset", SQL ve CSV sürümü; Cresci-17 ile **aynı şartlar** (atıf + yeniden dağıtılamaz) ✅ (sayfa, 2026-11-05).
 - **Gruplar:** TFP ve E13 %100 insan; INT, FSF, TWT %100 sahte takipçi (sayfa). Hesap sayıları makaleye göre TFP 469 · E13 1.481 · INT 1.337 · FSF 1.169 · TWT 845 (toplam 5.301) ⚠️ indirince doğrulanacak.
 - **Cresci-17 ile örtüşme** ⚠️: INT + FSF + TWT = 3.351 = Cresci-17 `fake_followers` → bot tarafı büyük olasılıkla zaten elimizde; yeni olan ~1.950 insan hesabı (E13 İtalyan seçim etiketinden). ID eşleşmesiyle doğrulanacak.
@@ -87,7 +87,7 @@ Durum etiketleri: ✅ resmî kaynaktan doğrulandı · ⚠️ ikincil kaynak / d
 - **Kripto:** r/CryptoCurrency, r/Bitcoin, r/CryptoMarkets, r/SatoshiStreetBets (pump/scam yoğun)
 - **Borsa/finans:** r/wallstreetbets, r/stocks, r/investing, r/pennystocks (pump & dump yoğun)
 - **Pilot (Adım 5):** r/CryptoCurrency + r/SatoshiStreetBets + r/pennystocks, 1 ay — büyük + dolandırıcılık yoğun karışım.
-- **Toplanan (2026-11-15):** r/CryptoCurrency, r/Bitcoin, r/CryptoMarkets, r/CryptoMoonShots, r/stocks, r/pennystocks, r/ethereum, r/defi; Nisan 2026'dan itibaren, aylık yenilenir. Son ikisi ölçümle eklendi (`docs/kararlar.md` madde 12).
+- **Toplanan (2026-11-15):** r/CryptoCurrency, r/Bitcoin, r/CryptoMarkets, r/CryptoMoonShots, r/stocks, r/pennystocks, r/ethereum, r/defi; Nisan–Kasım 2026; aylık yenileme sona erdi (karar 16). Son ikisi ölçümle eklendi (`docs/kararlar.md` madde 12).
 
 ### Arctic Shift (tarihsel) ✅
 - Pushshift'in topluluk halefi. Repo: https://github.com/ArthurHeitmann/arctic_shift
